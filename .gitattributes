@@ -1,0 +1,8 @@
+# Fixture, suite and policy hashes are computed from parsed content, but keep
+# line endings uniform anyway so diffs and packaged files match across OSes.
+* text=auto eol=lf
+*.png binary
+*.gif binary
+*.ico binary
+*.whl binary
+*.gz binary
