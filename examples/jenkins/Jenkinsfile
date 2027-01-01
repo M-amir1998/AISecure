@@ -1,0 +1,34 @@
+// Minimal pipeline for a project that uses AISecure as a release gate.
+//
+// It installs the package, runs the bundled offline suite, applies the
+// default gate and publishes the JUnit result. Replace the suite and policy
+// with your own files once you have written them (see docs/guides).
+
+pipeline {
+    agent any
+    options {
+        timestamps()
+        timeout(time: 10, unit: 'MINUTES')
+    }
+    stages {
+        stage('Security regression gate') {
+            steps {
+                sh '''
+                    python -m venv .venv-aisecure
+                    # Until AISecure is published on PyPI, install a built wheel or a
+                    # Git tag here instead of the package name.
+                    .venv-aisecure/bin/pip install --quiet aisecure
+                    .venv-aisecure/bin/aisecure run --suite application-boundaries --output aisecure-run
+                    .venv-aisecure/bin/aisecure gate --run aisecure-run --policy default
+                '''
+            }
+            post {
+                always {
+                    sh '.venv-aisecure/bin/aisecure report --run aisecure-run --format all || true'
+                    junit allowEmptyResults: true, testResults: 'aisecure-run/junit.xml'
+                    archiveArtifacts artifacts: 'aisecure-run/report.html, aisecure-run/gate.json, aisecure-run/summary.json', allowEmptyArchive: true
+                }
+            }
+        }
+    }
+}

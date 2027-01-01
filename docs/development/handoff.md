@@ -5,22 +5,27 @@ exact next action.
 
 ## Last checkpoint
 
-- Milestones completed: **M0-M8** (M8 verified against mocks only).
+- Milestones completed: **M0-M8 and M10** (M8 verified against mocks only;
+  M10 verified through local equivalents, not on a Jenkins controller).
 - **M9 is blocked** on the owner: credentials, model access and a cost cap.
 - Working tree: clean after the latest commit on `main`, pushed to `origin`.
 
 ## Environment
 
 ```bash
-uv venv --python 3.12 .venv          # once
-uv pip install -e ".[dev]"           # after pyproject.toml exists (M1)
+uv venv --python 3.12 .venv                        # once
+uv pip install -c constraints/dev.txt -e ".[dev]"
 ```
 
 ## Next step
 
-Continue with **M10 Hardening and Jenkins** (Jenkinsfile, local gate script,
-dependency and secret scans, Python 3.11 run), then **M11** (README, docs,
-ADRs, presentation), **M12** (distribution checks) and **M13** (acceptance).
+Continue with **M11** (README, docs, ADRs, presentation, examples), then
+**M12** (distribution notes) and **M13** (acceptance). Run every CI stage
+locally with:
+
+```bash
+python scripts/ci.py all
+```
 
 To run M9 once approved (owner action; billable). Start with **one model**:
 run the plan and the run with `--models claude-haiku` first, then check the

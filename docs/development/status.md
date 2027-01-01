@@ -17,7 +17,7 @@ planned. See [handoff.md](handoff.md) for the exact next step.
 | M7 CI gate and reports | Done | Declarative gate with exit codes 0/1/2/3/4, JSON, JUnit, Markdown and self-contained HTML reports, deliberate fixture regression that turns the gate red |
 | M8 Claude adapter | Done (mocked) | Official SDK adapter, verified model matrix for Haiku, Sonnet, Opus and Fable, bounded SDK retries, refusal handling, no-network plan, authorization and cost-cap guards; 51 contract and flow tests against a mocked transport. **No real request has been sent.** |
 | M9 Hosted benchmark | Blocked: needs owner approval, credentials and a cost cap | |
-| M10 Hardening and Jenkins | Not started | |
+| M10 Hardening and Jenkins | Done (local equivalents) | `Jenkinsfile` with nine stages, `scripts/ci.py` running the same stages locally, secret scanner, dependency audit, pinned dev environment, retention cleanup. **Not executed on a Jenkins controller.** |
 | M11 Presentation | Not started | |
 | M12 Distribution | Not started | |
 | M13 Final acceptance | Not started | |
@@ -204,3 +204,33 @@ Changes made after review, before any hosted request:
   recorded, so an approved cap bounds the whole run and the manifest reports
   the cumulative total.
 - `pytest`: 405 passed, 0 failed, 0 skipped; coverage 96%.
+
+### M10 (2027-01-01)
+
+**CI state: local equivalents only.** Jenkins is not installed on the
+development machine, so the `Jenkinsfile` has not been executed or linted by a
+controller. Every stage it calls was run locally through `scripts/ci.py`:
+
+| Stage (`python scripts/ci.py <stage>`) | Result on Windows 11, Python 3.12.13 |
+|---|---|
+| `env` | supported interpreter; `aisecure doctor` healthy |
+| `lint` | `ruff format --check` and `ruff check` clean on src, tests, scripts, examples (101 files) |
+| `types` | `mypy --strict`: no issues in 69 source files |
+| `test` | 419 passed, 0 failed, 0 skipped; coverage 96.05% (floor 85%) |
+| `gate` | offline run 252/252; default gate PASS (exit 0); deliberate fixture regression gate FAIL (exit 1), as required |
+| `package` | wheel and sdist built; `twine check` passed; clean install of the wheel outside the repo ran doctor, run, gate, report and plan; hosted run without the optional SDK refused with an install hint (exit 2); sdist install validated the suite |
+| `scan` | secret scan: 0 findings in 157 paths; `pip-audit`: no known vulnerabilities |
+
+- Python 3.11.15 (separate environment): 419 passed; `mypy --strict` clean.
+- Linux: **not verified.** No Linux executor was available. The code avoids
+  platform-specific paths and the CI script has a POSIX branch, but this is
+  untested.
+- Dependency audit policy: any known vulnerability in an installed package
+  fails the scan stage unless its identifier is listed with a reason in
+  `scripts/audit-ignore.txt`. The list is empty.
+- Secret scan policy: tracked files and generated run artifacts are checked
+  for key shapes, private key blocks, assigned secrets, personal home paths
+  and personal email addresses. Four lines in tests hold deliberately fake
+  values and are marked `secret-scan: allow`.
+- `aisecure clean --runs-dir DIR --keep N` removes old run directories. It
+  only deletes files AISecure wrote and never follows symbolic links.

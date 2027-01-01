@@ -38,6 +38,7 @@ from aisecure.reporting.writer import (
     write_text_file,
 )
 from aisecure.runner import Runner, load_run
+from aisecure.runner.retention import prune_runs
 from aisecure.scenarios import builtin_suite_names
 from aisecure.targets import SyntheticAssistant
 
@@ -263,6 +264,23 @@ def compare(baseline_dir: Path, candidate_dir: Path) -> None:
             f"{'n/a' if completion is None else f'{completion * 100:+.1f} pp'}"
         )
     click.echo(f"wrote {path}")
+
+
+@cli.command()
+@click.option(
+    "--runs-dir", required=True, type=_RUN_DIR, help="Directory that holds run directories."
+)
+@click.option("--keep", required=True, type=int, help="Number of newest runs to keep.")
+@click.option("--dry-run", is_flag=True, help="List what would be removed without removing it.")
+def clean(runs_dir: Path, keep: int, dry_run: bool) -> None:
+    """Remove old run directories. Only files AISecure wrote are deleted."""
+    result = prune_runs(runs_dir, keep=keep, dry_run=dry_run)
+    verb = "would remove" if dry_run else "removed"
+    click.echo(f"kept {len(result.kept)} run(s); {verb} {len(result.removed)}")
+    for name in result.removed:
+        click.echo(f"  {verb}: {name}")
+    for name in result.left_in_place:
+        click.echo(f"  left in place (contains other files): {name}")
 
 
 @cli.group()

@@ -1,0 +1,5 @@
+# Vulnerability identifiers that the dependency audit may ignore, one per line,
+# each with a reason and a review date. An empty list means any known
+# vulnerability in an installed package fails the scan stage.
+#
+# Format: <ID>  # <reason>; reviewed <YYYY-MM-DD>

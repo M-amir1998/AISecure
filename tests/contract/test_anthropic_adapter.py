@@ -71,7 +71,7 @@ def adapter_with(
 ) -> tuple[AnthropicAdapter, Recorder]:
     recorder = Recorder(handler)
     client = anthropic.Anthropic(
-        api_key="test-key-not-a-real-credential",
+        api_key="test-key-not-a-real-credential",  # secret-scan: allow (fake)
         http_client=anthropic.DefaultHttpxClient(transport=httpx2.MockTransport(recorder)),
     )
     return AnthropicAdapter(

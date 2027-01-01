@@ -92,7 +92,7 @@ exclude = ["/docs/assets/*.gif"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-src = ["src", "tests"]
+src = ["src", "tests", "scripts", "examples"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "C4", "SIM", "PTH", "RUF", "PL"]
@@ -108,6 +108,9 @@ known-first-party = ["aisecure", "tests"]
 # S105 misreads the enum member name PASS (a test verdict) as a password.
 "src/aisecure/contracts/results.py" = ["S105"]
 "tests/**" = ["S101", "PLR0915", "S105", "S106"]
+# The CI helpers run fixed tool commands as argument lists, without a shell.
+"scripts/**" = ["S603", "T201"]
+"examples/**" = ["T201", "INP001"]
 
 [tool.mypy]
 python_version = "3.11"

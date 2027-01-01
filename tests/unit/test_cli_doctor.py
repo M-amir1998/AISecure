@@ -26,7 +26,7 @@ def test_unknown_command_is_a_usage_error() -> None:
 def test_doctor_never_prints_the_credential(
     capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    secret = "sk-test-not-a-real-credential-0000"
+    secret = "sk-test-not-a-real-credential-0000"  # secret-scan: allow (fake)
     monkeypatch.setenv(CREDENTIAL_ENV_VAR, secret)
     assert main(["doctor", "--json"]) == 0
     out = capsys.readouterr().out

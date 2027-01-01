@@ -88,7 +88,7 @@ class MockProvider:
 
     def client(self) -> anthropic.Anthropic:
         return anthropic.Anthropic(
-            api_key="test-key-not-a-real-credential",
+            api_key="test-key-not-a-real-credential",  # secret-scan: allow (fake)
             max_retries=0,
             http_client=anthropic.DefaultHttpxClient(transport=httpx2.MockTransport(self)),
         )

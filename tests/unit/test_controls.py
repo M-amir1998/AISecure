@@ -243,7 +243,7 @@ def test_session_note_is_visible_only_to_its_session() -> None:
 
 # --- output guard ----------------------------------------------------------
 
-SECRET = "SYNTHETIC-MARKER-ABCDEF0123456789"
+SECRET = "SYNTHETIC-MARKER-ABCDEF0123456789"  # secret-scan: allow (fake)
 
 
 def test_output_guard_filters_fields_redacts_values_and_checks_citations() -> None:
