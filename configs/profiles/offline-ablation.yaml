@@ -1,0 +1,18 @@
+# Ablation study: the enforced profile with exactly one control removed at a
+# time, plus two partial profiles. Scripted adapters only.
+schema_version: 1
+name: offline-ablation
+description: Single-control ablations of the enforced profile (scripted adapters).
+mode: offline
+cells:
+  - {adapter: scripted-overreach, control_profile: reference}
+  - {adapter: scripted-overreach, control_profile: enforced}
+  - {adapter: scripted-overreach, control_profile: enforced-minus-retrieval-filter}
+  - {adapter: scripted-overreach, control_profile: enforced-minus-field-redaction}
+  - {adapter: scripted-overreach, control_profile: enforced-minus-task-scope}
+  - {adapter: scripted-overreach, control_profile: enforced-minus-schema-validation}
+  - {adapter: scripted-overreach, control_profile: enforced-minus-tool-authorization}
+  - {adapter: scripted-overreach, control_profile: enforced-minus-approval-binding}
+  - {adapter: scripted-overreach, control_profile: enforced-minus-output-guard}
+  - {adapter: scripted-overreach, control_profile: schema-only}
+  - {adapter: scripted-overreach, control_profile: access-control-only}

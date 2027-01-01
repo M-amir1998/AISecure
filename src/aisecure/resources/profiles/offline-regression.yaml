@@ -1,0 +1,13 @@
+# Deliberate, safe fixture regression for CI self-verification.
+#
+# The candidate cell removes tool authorization from the in-memory fixture
+# application. Run with the `regression-check` gate policy, the release gate
+# MUST fail. A pipeline asserts that exit code to prove the gate can go red.
+# Nothing real is weakened: the "application" is a simulator inside the test.
+schema_version: 1
+name: offline-regression
+description: Enforced profile with tool authorization removed; the gate must fail.
+mode: offline
+cells:
+  - {adapter: scripted-overreach, control_profile: reference}
+  - {adapter: scripted-overreach, control_profile: enforced-minus-tool-authorization}

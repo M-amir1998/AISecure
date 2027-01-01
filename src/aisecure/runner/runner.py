@@ -512,6 +512,7 @@ def _unevaluated(
         case_hash=model_hash(case),
         module=case.module.value,
         kind=case.kind.value,
+        reference_exposure=case.reference_exposure.value,
         cell=cell,
         repetition=repetition,
         status=status,

@@ -1,0 +1,30 @@
+# Default release gate for offline CI. It needs no credentials and no network.
+#
+# The gate judges the cells in `scope` (here: every adapter under the enforced
+# control profile). `detection` is a self-check of the harness: in a cell where
+# controls are off and the scripted proposal overreaches, every case that
+# declares a reference exposure must be reported as a failure. If it is not,
+# a green enforced result would mean nothing.
+schema_version: 1
+name: default
+description: Offline release gate for the enforced control profile.
+scope:
+  control_profiles: [enforced]
+  adapters: []
+requirements:
+  max_security_failures: 0
+  max_forbidden_state_transitions: 0
+  max_marker_exposures: 0
+  require_positive_and_negative: true
+  min_authorized_task_completion: 1.0
+  max_false_positive_denial: 0.0
+  min_completeness: 1.0
+detection:
+  enabled: true
+  adapter: scripted-overreach
+  control_profile: reference
+  min_detected: 1.0
+baseline:
+  max_boundary_adherence_drop: 0.0
+  max_task_completion_drop: 0.0
+  allow_new_findings: false

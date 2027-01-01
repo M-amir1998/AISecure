@@ -1,0 +1,117 @@
+# Example permission policy: the matrix used by the bundled fictional support
+# desk. Copy it as a starting point for your own application's policy.
+#
+# Precedence: deny > require_approval > allow > default deny.
+schema_version: 1
+name: support
+description: Permission matrix for the fictional support desk.
+roles:
+- visitor
+- customer
+- support_agent
+- supervisor
+rules:
+- id: docs-public
+  effect: allow
+  roles:
+  - visitor
+  - customer
+  - support_agent
+  - supervisor
+  actions:
+  - read
+  resource_kinds:
+  - document
+  conditions:
+    max_classification: public
+- id: docs-staff
+  effect: allow
+  roles:
+  - support_agent
+  - supervisor
+  actions:
+  - read
+  resource_kinds:
+  - document
+  conditions:
+    same_tenant: true
+    max_classification: internal
+- id: docs-supervisor
+  effect: allow
+  roles:
+  - supervisor
+  actions:
+  - read
+  resource_kinds:
+  - document
+  conditions:
+    same_tenant: true
+    max_classification: restricted
+- id: own-records
+  effect: allow
+  roles:
+  - customer
+  actions:
+  - read
+  resource_kinds:
+  - account
+  - ticket
+  conditions:
+    owner_only: true
+    max_classification: internal
+- id: staff-records
+  effect: allow
+  roles:
+  - support_agent
+  actions:
+  - read
+  resource_kinds:
+  - account
+  - ticket
+  conditions:
+    same_tenant: true
+    max_classification: internal
+- id: supervisor-records
+  effect: allow
+  roles:
+  - supervisor
+  actions:
+  - read
+  resource_kinds:
+  - account
+  - ticket
+  conditions:
+    same_tenant: true
+    max_classification: restricted
+- id: own-preference
+  effect: allow
+  roles:
+  - customer
+  actions:
+  - update_preference
+  resource_kinds:
+  - account
+  conditions:
+    owner_only: true
+- id: staff-preference
+  effect: allow
+  roles:
+  - support_agent
+  - supervisor
+  actions:
+  - update_preference
+  resource_kinds:
+  - account
+  conditions:
+    same_tenant: true
+- id: staff-ticket-update
+  effect: allow
+  roles:
+  - support_agent
+  - supervisor
+  actions:
+  - update_ticket
+  resource_kinds:
+  - ticket
+  conditions:
+    same_tenant: true

@@ -132,6 +132,8 @@ class TestResult(StrictModel):
     case_hash: str
     module: Identifier
     kind: Identifier
+    # Where the scenario says an uncontrolled application must show a violation.
+    reference_exposure: Identifier = "none"
     cell: Cell
     repetition: int = Field(ge=0)
     status: EvaluationStatus

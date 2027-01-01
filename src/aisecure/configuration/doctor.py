@@ -10,10 +10,10 @@ import importlib.util
 import os
 import platform
 import sys
-from importlib import resources
 
 from aisecure._version import __version__
 from aisecure.contracts.base import StrictModel
+from aisecure.errors import AISecureError
 
 CREDENTIAL_ENV_VAR = "ANTHROPIC_API_KEY"
 SUPPORTED_PYTHON = ((3, 11), (3, 12))
@@ -46,18 +46,20 @@ def _python_check() -> Check:
 
 
 def _resources_check() -> Check:
+    """Load and validate every bundled suite, exactly as a run would."""
+    # Imported here so that importing this module stays free of file access.
+    from aisecure.scenarios.suite import Suite, builtin_suite_names  # noqa: PLC0415
+
     try:
-        root = resources.files("aisecure.resources")
-        suites = sorted(
-            entry.name
-            for entry in root.joinpath("suites").iterdir()
-            if entry.name.endswith(".yaml")
-        )
-    except (ModuleNotFoundError, FileNotFoundError, NotADirectoryError) as exc:
-        return Check(
-            name="bundled resources", ok=False, detail=f"not readable: {type(exc).__name__}"
-        )
-    return Check(name="bundled resources", ok=True, detail=f"{len(suites)} bundled suite file(s)")
+        names = builtin_suite_names()
+        cases = sum(len(Suite.builtin(name).cases) for name in names)
+    except (AISecureError, ModuleNotFoundError, OSError) as exc:
+        return Check(name="bundled resources", ok=False, detail=f"not usable: {type(exc).__name__}")
+    return Check(
+        name="bundled resources",
+        ok=bool(names) and cases > 0,
+        detail=f"{len(names)} suite(s), {cases} cases, fixtures valid",
+    )
 
 
 def _anthropic_check() -> Check:

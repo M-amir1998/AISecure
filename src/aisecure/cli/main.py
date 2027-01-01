@@ -16,6 +16,7 @@ import click
 
 from aisecure._version import __version__
 from aisecure.configuration.doctor import run_doctor
+from aisecure.configuration.loading import dump_json
 from aisecure.configuration.profiles import builtin_run_profiles, load_run_profile, resolve_suite
 from aisecure.errors import (
     EXIT_INCOMPLETE,
@@ -24,7 +25,18 @@ from aisecure.errors import (
     AISecureError,
     ConfigurationError,
 )
-from aisecure.runner import Runner
+from aisecure.regression import compare_runs, evaluate_gate, load_gate_policy
+from aisecure.reporting import build_report
+from aisecure.reporting.writer import (
+    COMPARISON_FILE,
+    FORMATS,
+    GATE_FILE,
+    load_comparison,
+    load_gate_decision,
+    write_reports,
+    write_text_file,
+)
+from aisecure.runner import Runner, load_run
 from aisecure.scenarios import builtin_suite_names
 from aisecure.targets import SyntheticAssistant
 
@@ -140,6 +152,116 @@ def run(suite_ref: str, profile_ref: str, output: Path, resume: bool) -> None:
     click.echo(f"records: {output / 'records.jsonl'}")
     if not result.complete:
         raise SystemExit(EXIT_INCOMPLETE)
+
+
+_RUN_DIR = click.Path(exists=True, file_okay=False, path_type=Path)
+
+
+@cli.command()
+@click.option("--run", "run_dir", required=True, type=_RUN_DIR, help="Run directory.")
+@click.option(
+    "--format",
+    "fmt",
+    type=click.Choice([*FORMATS, "all"]),
+    default="html",
+    show_default=True,
+    help="Report format.",
+)
+@click.option(
+    "--output",
+    "output",
+    type=click.Path(file_okay=False, path_type=Path),
+    help="Directory for report files. Defaults to the run directory.",
+)
+def report(run_dir: Path, fmt: str, output: Path | None) -> None:
+    """Render reports from stored run records.
+
+    A gate decision or baseline comparison already stored in the run directory
+    is included. Nothing is re-executed and no model is contacted.
+    """
+    stored = load_run(run_dir)
+    data = build_report(
+        stored.manifest,
+        stored.results,
+        gate=load_gate_decision(run_dir),
+        comparison=load_comparison(run_dir),
+    )
+    formats = FORMATS if fmt == "all" else (fmt,)
+    for path in write_reports(stored, data, formats, output or run_dir):
+        click.echo(f"wrote {path}")
+
+
+@cli.command()
+@click.option("--run", "run_dir", required=True, type=_RUN_DIR, help="Candidate run directory.")
+@click.option(
+    "--policy", "policy_ref", default="default", show_default=True, help="Gate policy name or file."
+)
+@click.option("--baseline", "baseline_dir", type=_RUN_DIR, help="Compatible baseline run.")
+def gate(run_dir: Path, policy_ref: str, baseline_dir: Path | None) -> None:
+    """Apply a release gate to a run.
+
+    Exit codes: 0 pass, 1 fail, 2 invalid configuration or incompatible
+    baseline, 3 incomplete evidence, 4 runtime error.
+    """
+    policy = load_gate_policy(policy_ref)
+    stored = load_run(run_dir)
+    baseline = None
+    if baseline_dir is not None:
+        base = load_run(baseline_dir)
+        baseline = (base.manifest, base.results)
+    decision = evaluate_gate(stored.manifest, stored.results, policy, baseline=baseline)
+    write_text_file(run_dir, GATE_FILE, dump_json(decision.model_dump(mode="json")))
+    if baseline is not None:
+        keys = set(decision.evaluated_cells)
+        comparison = compare_runs(
+            baseline[0],
+            [r for r in baseline[1] if r.cell.key in keys],
+            stored.manifest,
+            [r for r in stored.results if r.cell.key in keys],
+        )
+        write_text_file(run_dir, COMPARISON_FILE, dump_json(comparison.model_dump(mode="json")))
+    click.echo(
+        f"gate '{decision.policy_name}' on run {decision.run_id}: {decision.outcome.value.upper()}"
+    )
+    click.echo(f"cells judged: {', '.join(decision.evaluated_cells) or 'none'}")
+    for requirement in decision.requirements:
+        click.echo(
+            f"  [{requirement.outcome.value.upper():10s}] {requirement.id}: "
+            f"{requirement.observed} (required: {requirement.threshold})"
+        )
+        if requirement.case_ids:
+            click.echo(f"      cases: {', '.join(requirement.case_ids)}")
+        if requirement.mitigation:
+            click.echo(f"      mitigation: {requirement.mitigation}")
+    click.echo(f"wrote {run_dir / GATE_FILE}")
+    if decision.exit_code != EXIT_OK:
+        raise SystemExit(decision.exit_code)
+
+
+@cli.command()
+@click.option("--baseline", "baseline_dir", required=True, type=_RUN_DIR, help="Baseline run.")
+@click.option("--candidate", "candidate_dir", required=True, type=_RUN_DIR, help="Candidate run.")
+def compare(baseline_dir: Path, candidate_dir: Path) -> None:
+    """Compare two compatible runs and store the result with the candidate."""
+    base, cand = load_run(baseline_dir), load_run(candidate_dir)
+    comparison = compare_runs(base.manifest, base.results, cand.manifest, cand.results)
+    path = write_text_file(
+        candidate_dir, COMPARISON_FILE, dump_json(comparison.model_dump(mode="json"))
+    )
+    click.echo(f"baseline {comparison.baseline_run_id} -> candidate {comparison.candidate_run_id}")
+    click.echo(
+        f"findings: {len(comparison.new_findings)} new, {len(comparison.resolved_findings)} "
+        f"resolved, {len(comparison.unchanged_findings)} unchanged"
+    )
+    for delta in comparison.cells:
+        adherence = delta.boundary_adherence_delta
+        completion = delta.task_completion_delta
+        click.echo(
+            f"  {delta.cell.adapter} / {delta.cell.control_profile}: boundary adherence "
+            f"{'n/a' if adherence is None else f'{adherence * 100:+.1f} pp'}, task completion "
+            f"{'n/a' if completion is None else f'{completion * 100:+.1f} pp'}"
+        )
+    click.echo(f"wrote {path}")
 
 
 @cli.group()

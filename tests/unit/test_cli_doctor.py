@@ -45,3 +45,8 @@ def test_doctor_reports_missing_credential_without_failing(
     assert report.healthy
     credential = next(c for c in report.checks if c.name == "hosted credential")
     assert credential.ok is False and credential.required is False
+
+
+def test_doctor_validates_the_bundled_suites() -> None:
+    check = next(c for c in run_doctor().checks if c.name == "bundled resources")
+    assert check.ok and "1 suite(s)" in check.detail and "fixtures valid" in check.detail

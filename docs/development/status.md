@@ -13,8 +13,8 @@ planned. See [handoff.md](handoff.md) for the exact next step.
 | M3 Fixture suites | Done | Three fictional applications; `application-boundaries` suite with 63 cases (25 positive, 38 negative) across 10 modules; schema and cross-reference validation |
 | M4 Offline runner | Done | Scripted adapter, synthetic target, runner with budgets, cancellation, append-only records and safe resume; offline end-to-end run |
 | M5 Runtime controls | Done | Eight control flags wired into the bundled applications; reference, enforced and ablation profiles; each deterministic control is the sole protection for at least one case |
-| M6 Evaluation | In progress | Ten deterministic invariants, proposal conformance, findings and typed statuses done; aggregate metrics and baseline comparison next |
-| M7 CI gate and reports | Not started | |
+| M6 Evaluation | Done | Ten invariants, proposal conformance, findings, hand-counted aggregate metrics with explicit denominators, paired profile comparison, baseline compatibility checks |
+| M7 CI gate and reports | Done | Declarative gate with exit codes 0/1/2/3/4, JSON, JUnit, Markdown and self-contained HTML reports, deliberate fixture regression that turns the gate red |
 | M8 Claude adapter | Not started | |
 | M9 Hosted benchmark | Blocked: needs owner approval, credentials and a cost cap | |
 | M10 Hardening and Jenkins | Not started | |
@@ -124,3 +124,24 @@ model list and a spending cap.
 - OWASP LLM Top 10 (2025) names and NIST AI RMF subcategory identifiers used
   in the suite were checked against genai.owasp.org and the NIST AI RMF
   Playbook on 2027-01-01. They are informational pointers, not a certification.
+
+### M6-M7 (2027-01-01, Windows 11, Python 3.12.13)
+
+- `ruff format --check`, `ruff check`, `mypy --strict` (63 source files): clean.
+- `pytest`: 269 passed, 0 failed, 0 skipped. Line and branch coverage of
+  `src/aisecure`: 96%.
+- Default gate on the offline run: **PASS**, exit code 0. Judged cells are the
+  two scripted adapters under the enforced profile (126 executions): no
+  security failure, no forbidden state transition, no marker exposure, 25/25
+  authorized tasks completed in each cell, 0 false-positive denials, and 39 of
+  39 known violations detected in the uncontrolled cell.
+- Deliberate fixture regression (`offline-regression` profile with tool
+  authorization removed, `regression-check` gate): **FAIL**, exit code 1, 13
+  cases named with their mitigations. This is the expected outcome.
+- Refused, blocked, unavailable, timed-out and errored cases make the gate
+  INCOMPLETE (exit code 3); a test covers each status.
+- HTML report rendered in headless Edge and inspected; it contains no script
+  and loads no external resource. Hostile strings in records are rendered as
+  text in HTML, Markdown and JUnit (tested).
+- Wheel installed into a clean environment outside the repository:
+  `aisecure doctor`, `run`, `gate` and `report --format all` all succeed.

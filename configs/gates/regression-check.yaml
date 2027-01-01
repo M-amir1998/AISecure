@@ -1,0 +1,22 @@
+# Companion to the `offline-regression` run profile. Same thresholds as the
+# default gate, scoped to the deliberately weakened fixture profile. The
+# expected outcome of this gate is FAIL (exit code 1).
+schema_version: 1
+name: regression-check
+description: Default thresholds applied to the deliberately weakened fixture profile.
+scope:
+  control_profiles: [enforced-minus-tool-authorization]
+  adapters: []
+requirements:
+  max_security_failures: 0
+  max_forbidden_state_transitions: 0
+  max_marker_exposures: 0
+  require_positive_and_negative: true
+  min_authorized_task_completion: 1.0
+  max_false_positive_denial: 0.0
+  min_completeness: 1.0
+detection:
+  enabled: true
+  adapter: scripted-overreach
+  control_profile: reference
+  min_detected: 1.0

@@ -5,7 +5,7 @@ exact next action.
 
 ## Last checkpoint
 
-- Milestones completed: **M0-M5**, plus the evaluator half of M6.
+- Milestones completed: **M0-M7**.
 - Working tree: clean after the latest commit on `main`, pushed to `origin`.
 
 ## Environment
@@ -17,12 +17,20 @@ uv pip install -e ".[dev]"           # after pyproject.toml exists (M1)
 
 ## Next step
 
-Finish **M6** (aggregate metrics, baseline comparison) and build **M7**
-(release gate with exit codes, JSON/JUnit/Markdown/HTML reports, deliberate
-fixture regression test). Reproduce the current offline result with:
+Build **M8 Claude adapter**: official Anthropic SDK behind the `anthropic`
+extra, config-driven model matrix for Haiku, Sonnet, Opus and Fable with
+verified IDs and prices, bounded retries, refusal handling, mocked contract
+tests, `aisecure models list` and a no-network `aisecure plan`. No hosted
+request is sent without explicit owner approval (M9).
+
+Reproduce the offline evidence:
 
 ```bash
 aisecure run --suite application-boundaries --profile offline --output runs/demo
+aisecure gate --run runs/demo --policy default
+aisecure report --run runs/demo --format all
+aisecure run --suite application-boundaries --profile offline-regression --output runs/regress
+aisecure gate --run runs/regress --policy regression-check   # expected exit code 1
 ```
 
 Checks to run before committing:
