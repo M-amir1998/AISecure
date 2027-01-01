@@ -109,6 +109,12 @@ class AnthropicAdapter:
             attempts = 1 + int(getattr(raw, "retries_taken", 0) or 0)
         except sdk.APIError as exc:
             return _failure_for(sdk, exc)
+        except TypeError:
+            # The SDK raises this locally, before sending anything, when it can
+            # find no credential at all. Nothing has left the machine.
+            return ModelResponse(
+                status=TransportStatus.AUTH_ERROR, error_code="credentials_not_found"
+            )
         return _from_message(message, attempts)
 
 

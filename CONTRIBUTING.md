@@ -12,6 +12,7 @@ cd AISecure
 python -m venv .venv                         # Python 3.11 or 3.12
 .venv\Scripts\Activate.ps1                   # Windows PowerShell
 # source .venv/bin/activate                  # Linux and macOS
+python -m pip install --upgrade pip           # the audit stage flags an outdated pip
 pip install -c constraints/dev.txt -e ".[dev]"
 ```
 

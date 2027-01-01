@@ -1,5 +1,5 @@
 # Pinned development and CI environment (Python 3.12, Windows). Regenerate with:
-#   uv pip freeze --exclude-editable > constraints/dev.txt
+#   uv pip freeze --exclude-editable > constraints/dev.txt   (then remove pip itself)
 # Library users are not bound by these pins; see the ranges in pyproject.toml.
 annotated-types==0.9.0
 anthropic==2.25.0
@@ -43,7 +43,6 @@ opentelemetry-api==1.46.2
 packageurl-python==0.17.6
 packaging==26.4
 pathspec==1.1.1
-pip==26.3.1
 pip-api==0.0.35
 pip-audit==2.10.1
 pip-requirements-parser==32.0.1

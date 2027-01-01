@@ -211,14 +211,21 @@ def hosted_run(  # noqa: PLR0917 - one parameter per command-line option
     )
     command = f"aisecure hosted run --profile {config.name} --max-cost-usd {max_cost_usd:g}"
     result = runner.run(resolve_suite(suite_ref), output, resume=resume, command=command)
-    click.echo("HOSTED RUN - real model requests were sent")
+    click.echo("HOSTED RUN - billable mode; results below are from a hosted provider")
     click.echo(result.summary())
     spent = result.manifest.budget_spent
     click.echo(
-        f"requests: {spent.model_requests}; "
+        f"requests attempted: {spent.model_requests}; "
         f"tokens in/out: {spent.input_tokens}/{spent.output_tokens}; "
         f"estimated cost: ${spent.estimated_cost_usd:.4f} of ${max_cost_usd:.2f} approved"
     )
     if not result.complete:
-        click.echo(f"run stopped early: {result.manifest.stop_reason or 'incomplete'}")
+        reason = result.manifest.stop_reason or "incomplete"
+        click.echo(f"run stopped early: {reason}")
+        if reason == "authentication_failed":
+            click.echo(
+                "No usable credential was accepted. Set ANTHROPIC_API_KEY in the environment "
+                "(never in a file) and resume with --resume; nothing needs to be repeated.",
+                err=True,
+            )
         raise SystemExit(EXIT_INCOMPLETE)

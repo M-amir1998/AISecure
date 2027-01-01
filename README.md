@@ -311,6 +311,7 @@ pipeline for your own project is in
 ## Reproduce
 
 ```bash
+python -m pip install --upgrade pip         # the audit stage flags an outdated pip
 pip install -c constraints/dev.txt -e ".[dev]"
 python scripts/ci.py all                    # every pipeline stage, locally
 python benchmarks/scripts/run_offline.py    # experiments A and D, archived aggregates

@@ -201,9 +201,15 @@ repeated, so billable work is never done twice.
 - **Transient transport failures** (for example a server error) are retried
   by the SDK itself, at most `max_retries` times, with backoff that honours
   `Retry-After`. Nothing else is retried.
-- After an **authentication failure** or an **unavailable model** the
-  adapter stops contacting the provider for that model for the rest of the
-  run. Later cases get the same status with the code suffix `.not_retried`.
+- An **authentication failure** stops the whole run after the first case:
+  credentials are shared by every model, so nothing further can succeed. The
+  run ends `incomplete` with stop reason `authentication_failed` and exit
+  code 3. If no credential can be found at all, the SDK fails locally before
+  anything is sent (error code `credentials_not_found`). Fix the credential
+  and continue with `--resume`; completed cases are not repeated.
+- After an **unavailable model** the adapter stops contacting the provider
+  for that model for the rest of the run. Its later cases get the same
+  status with the code suffix `.not_retried`; other models continue.
 - A security-relevant application failure is never hidden by a provider
   outcome: if state changed and the response then failed, the case is
   `FAIL`.

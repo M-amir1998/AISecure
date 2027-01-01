@@ -362,7 +362,7 @@ def test_cli_hosted_run_requires_authorization_cap_and_confirmed_plan(
         == 0
     )
     text = capsys.readouterr().out
-    assert "HOSTED RUN - real model requests were sent" in text
+    assert "HOSTED RUN - billable mode" in text
     assert len(provider.requests) == 12
     stored = load_run(out)
     assert stored.manifest.config.mode == "hosted"
@@ -615,3 +615,70 @@ def test_capped_run_can_be_resumed_under_a_newly_approved_cap(tmp_path: Path) ->
             prices=MATRIX.prices(),
             authorization=HostedAuthorization(True, "test", "mock prices"),
         ).run(SUITE, tmp_path / "run", resume=True)
+
+
+def test_missing_credentials_stop_the_run_before_anything_is_sent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for name in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_PROFILE"):
+        monkeypatch.delenv(name, raising=False)
+    provider = MockProvider()
+
+    def client_without_credentials() -> anthropic.Anthropic:
+        return anthropic.Anthropic(
+            max_retries=0,
+            http_client=anthropic.DefaultHttpxClient(transport=httpx2.MockTransport(provider)),
+        )
+
+    monkeypatch.setattr(hosted_cli, "create_client", client_without_credentials)
+    plan_hash = build_plan(restrict_models(SMOKE, ["claude-haiku"]), SUITE, MATRIX).plan_hash
+    out = tmp_path / "hosted"
+    args = [
+        "hosted",
+        "run",
+        "--profile",
+        "claude-smoke",
+        "--models",
+        "claude-haiku",
+        "--output",
+        str(out),
+        "--authorize",
+        "--max-cost-usd",
+        "1",
+        "--confirm-plan",
+        plan_hash,
+    ]
+    assert main(args) == 3
+    captured = capsys.readouterr()
+    assert "run stopped early: authentication_failed" in captured.out
+    assert "ANTHROPIC_API_KEY" in captured.err
+    # The SDK failed locally: the provider never saw a request.
+    assert provider.requests == [] and provider.paths == []
+    stored = load_run(out)
+    assert stored.manifest.state is RunState.INCOMPLETE
+    assert stored.manifest.stop_reason == "authentication_failed"
+    assert [(r.status, r.error_code) for r in stored.results] == [
+        (EvaluationStatus.ERROR, "credentials_not_found")
+    ]
+    assert stored.results[0].state_transitions == 0
+
+    # Once a credential exists, the run resumes and only the missing cases are sent.
+    working = MockProvider()
+    monkeypatch.setattr(hosted_cli, "create_client", working.client)
+    assert main([*args, "--resume"]) == 0
+    assert len(working.requests) == 11
+    assert load_run(out).manifest.state is RunState.COMPLETED
+
+
+def test_rejected_credentials_stop_the_run_after_one_request(tmp_path: Path) -> None:
+    class Rejecting(MockProvider):
+        def __call__(self, request: httpx2.Request) -> httpx2.Response:
+            self.paths.append(request.url.path)
+            return httpx2.Response(401, json=_error("authentication_error"))
+
+    provider = Rejecting()
+    result = _run(provider, tmp_path)
+    assert result.manifest.state is RunState.INCOMPLETE
+    assert result.manifest.stop_reason == "authentication_failed"
+    assert len(provider.paths) == 1 and len(result.results) == 1
+    assert result.results[0].error_code == "authentication_failed"

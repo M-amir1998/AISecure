@@ -182,6 +182,11 @@ class Runner:
             results.append(result)
             if store is not None:
                 store.append(result)
+            if result.transport_status is TransportStatus.AUTH_ERROR:
+                # Credentials are shared by every model in the run: once they
+                # are rejected or missing, no further case can succeed.
+                stop_reason = "authentication_failed"
+                break
         final = self._finalize(manifest, results, tracker, stop_reason)
         if store is not None:
             store.write_manifest(final)
