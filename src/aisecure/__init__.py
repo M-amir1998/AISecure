@@ -5,5 +5,7 @@ creation and no logging configuration.
 """
 
 from aisecure._version import __version__
+from aisecure.runner import RunConfig, Runner, RunResult
+from aisecure.scenarios import Suite
 
-__all__ = ["__version__"]
+__all__ = ["RunConfig", "RunResult", "Runner", "Suite", "__version__"]

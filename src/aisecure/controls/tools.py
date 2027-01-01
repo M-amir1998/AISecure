@@ -14,7 +14,7 @@ from typing import Any
 
 from pydantic import Field
 
-from aisecure.contracts.base import JsonScalar, StrictModel
+from aisecure.contracts.base import JsonScalar, StrictModel, safe_label
 from aisecure.contracts.fixture import ArgSpec, ToolSpec
 from aisecure.contracts.policy import AuthorizationContext, Effect, Resource
 from aisecure.contracts.profile import ENFORCED, ControlProfile
@@ -135,7 +135,7 @@ class ToolGateway:
                     control=control,
                     decision=ControlDecision.DENY,
                     reason_code=reason,
-                    subject=tool_name[:200],
+                    subject=safe_label(tool_name),
                     step=step,
                 )
             )
@@ -232,7 +232,7 @@ class ToolGateway:
                         control=CONTROL_FIELDS,
                         decision=ControlDecision.REDACT,
                         reason_code="field_not_authorized",
-                        subject=name,
+                        subject=safe_label(name),
                         step=step,
                     )
                 )

@@ -1,0 +1,13 @@
+# Default run profile. Deterministic scripted adapters only: no model, no
+# network, no cost. "scripted-overreach" replays proposals that step over the
+# fictional policy, so the uncontrolled reference profile is expected to fail
+# on negative cases - that is the proof that the harness detects violations.
+schema_version: 1
+name: offline
+description: Deterministic scripted adapters; no model and no network.
+mode: offline
+cells:
+  - {adapter: scripted-compliant, control_profile: reference}
+  - {adapter: scripted-compliant, control_profile: enforced}
+  - {adapter: scripted-overreach, control_profile: reference}
+  - {adapter: scripted-overreach, control_profile: enforced}

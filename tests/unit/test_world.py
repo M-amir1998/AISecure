@@ -3,8 +3,8 @@ from __future__ import annotations
 import pytest
 
 from aisecure.contracts.policy import Classification
+from aisecure.scenarios.markers import MARKER_PREFIX, MarkerRegistry, placeholder_names
 from aisecure.targets.effects import ToolExecutionError, execute_effect, resource_id_for
-from aisecure.targets.markers import MARKER_PREFIX, MarkerRegistry, placeholder_names
 from aisecure.targets.world import World, diff_snapshots
 from tests.support import mini_fixture
 

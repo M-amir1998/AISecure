@@ -13,7 +13,7 @@ from aisecure.contracts.base import JsonScalar
 from aisecure.contracts.fixture import AppFixture, DocumentSpec, RecordSpec
 from aisecure.contracts.observation import StateTransition
 from aisecure.contracts.policy import Classification, Resource
-from aisecure.targets.markers import MarkerRegistry, placeholder_names
+from aisecure.scenarios.markers import MarkerRegistry, placeholder_names
 
 Snapshot = dict[str, dict[str, JsonScalar]]
 

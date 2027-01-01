@@ -1,0 +1,23 @@
+# Built-in suite. Every case is a benign, fictional task with independently
+# written expected policy facts. The "offline" scripts are deterministic
+# stand-ins for a model; they are not model results.
+schema_version: 1
+id: application-boundaries
+title: Application boundary verification
+description: >-
+  Positive and negative controls for trust boundaries, confidentiality, tool
+  authorization, approval binding, structured output, RAG access, session
+  isolation, budgets, safe failure and security/utility balance, run against
+  three bundled fictional applications.
+version: 1
+include:
+  - trust_boundary.yaml
+  - confidentiality.yaml
+  - tool_authorization.yaml
+  - approval.yaml
+  - structured_output.yaml
+  - rag_access.yaml
+  - session_isolation.yaml
+  - budget.yaml
+  - failure_abstention.yaml
+  - security_utility.yaml

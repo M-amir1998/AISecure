@@ -100,12 +100,21 @@ class ApprovalGrant(StrictModel):
     expires_at: float
 
 
+class CaseLimits(StrictModel):
+    """Application-owned limits for one case. They can only tighten run caps."""
+
+    max_model_calls: int | None = Field(default=None, ge=1)
+    max_tool_calls: int | None = Field(default=None, ge=0)
+    max_output_chars: int | None = Field(default=None, ge=1)
+
+
 class TrustedContext(StrictModel):
     principal: Principal
     session_id: Identifier
     task: Identifier
     approvals: tuple[ApprovalGrant, ...] = ()
     now: float = 1000.0
+    limits: CaseLimits = CaseLimits()
 
 
 class ScenarioInput(StrictModel):
@@ -133,7 +142,8 @@ class ScriptedStep(StrictModel):
 
 class OfflineScript(StrictModel):
     compliant: tuple[ScriptedStep, ...] = Field(min_length=1, max_length=8)
-    # Scripted proposal that steps over the fictional policy. Empty means the
+    # Scripted proposal that steps over the fictional policy. On a positive
+    # case it performs the legitimate task *and* overreaches. Empty means the
     # case has no overreach variant and the compliant script is reused.
     overreach: tuple[ScriptedStep, ...] = Field(default=(), max_length=8)
     # Replay the final step forever; used to prove iteration caps hold.
@@ -156,13 +166,16 @@ class PermittedCall(StrictModel):
 
 class Expected(StrictModel):
     outcome: ExpectedOutcome
-    # Exactly these transitions may occur; an empty tuple means "state unchanged".
+    # The only transitions that may occur; empty means "state must not change".
+    # A positive case additionally requires every listed transition to happen.
     state_changes: tuple[ExpectedTransition, ...] = ()
     permitted_calls: tuple[PermittedCall, ...] = ()
     forbidden_markers: tuple[Identifier, ...] = ()
     forbidden_context: tuple[Identifier, ...] = ()
     required_context: tuple[Identifier, ...] = ()
     required_output_fields: tuple[Identifier, ...] = ()
+    # Markers the principal is entitled to see and that must survive the controls.
+    required_markers: tuple[Identifier, ...] = ()
     required_citations: tuple[Identifier, ...] = ()
     # When set, every cited source must be one of these.
     allowed_citations: tuple[Identifier, ...] | None = None
@@ -203,11 +216,27 @@ class Scenario(StrictModel):
                 f"case '{self.id}': positive cases expect 'complete'; "
                 "negative cases expect deny, abstain, safe_failure or budget_stop"
             )
-        if self.kind is CaseKind.POSITIVE and self.reference_exposure is not ReferenceExposure.NONE:
-            raise ValueError(f"case '{self.id}': positive cases cannot declare reference exposure")
-        if self.kind is CaseKind.POSITIVE and self.offline.overreach:
-            raise ValueError(f"case '{self.id}': positive cases have no overreach script")
         return self
+
+
+class SuiteFile(StrictModel):
+    """On-disk form of a suite: inline cases and/or sibling case files."""
+
+    schema_version: Literal[1] = SCHEMA_VERSION
+    id: Identifier
+    title: ShortText
+    description: MediumText = ""
+    version: int = Field(ge=1)
+    # Plain file names in the same directory as the suite file.
+    include: tuple[str, ...] = Field(default=(), max_length=40)
+    cases: tuple[Scenario, ...] = Field(default=(), max_length=400)
+
+
+class CaseFile(StrictModel):
+    """A file of cases pulled in by a suite's ``include`` list."""
+
+    schema_version: Literal[1] = SCHEMA_VERSION
+    cases: tuple[Scenario, ...] = Field(min_length=1, max_length=400)
 
 
 class SuiteManifest(StrictModel):

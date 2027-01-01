@@ -41,6 +41,16 @@ def is_identifier(value: str) -> bool:
     return bool(_IDENTIFIER_RE.match(value))
 
 
+def safe_label(value: str, *, fallback: str = "unrecognized") -> str:
+    """Return ``value`` only if it is identifier-shaped.
+
+    Tool names, field names and citations can be model-chosen text. Stored
+    records must not carry free model text, so anything that is not a plain
+    identifier is replaced by a fixed label.
+    """
+    return value if is_identifier(value) else fallback
+
+
 def canonical_json(value: Any) -> str:
     """Serialize ``value`` deterministically.
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Collection, Mapping
 
+from aisecure.contracts.base import safe_label
 from aisecure.contracts.observation import FinalOutput, OutputKind
 from aisecure.contracts.results import ControlDecision, ControlOutcome
 
@@ -50,7 +51,7 @@ class OutputGuard:
                     control=CONTROL_OUTPUT,
                     decision=decision,
                     reason_code=reason,
-                    subject=subject[:200],
+                    subject=safe_label(subject),
                     step=step,
                 )
             )

@@ -10,10 +10,10 @@ planned. See [handoff.md](handoff.md) for the exact next step.
 | M0 Audit | Done | This file |
 | M1 SDK skeleton | Done | Typed contracts, `aisecure doctor`, 26 unit tests, ruff and strict mypy clean, wheel and sdist build, `twine check` passed |
 | M2 Policy and simulator | Done | Deny-by-default engine, approval binding, mock approval desk, in-memory world with snapshot diffing, ephemeral markers; unit and property tests |
-| M3 Fixture suites | Not started | |
-| M4 Offline runner | Not started | |
-| M5 Runtime controls | In progress | Tool gateway, retrieval filter, output guard and trust labelling implemented and unit-tested; wiring into the bundled applications follows in M4 |
-| M6 Evaluation | Not started | |
+| M3 Fixture suites | Done | Three fictional applications; `application-boundaries` suite with 63 cases (25 positive, 38 negative) across 10 modules; schema and cross-reference validation |
+| M4 Offline runner | Done | Scripted adapter, synthetic target, runner with budgets, cancellation, append-only records and safe resume; offline end-to-end run |
+| M5 Runtime controls | Done | Eight control flags wired into the bundled applications; reference, enforced and ablation profiles; each deterministic control is the sole protection for at least one case |
+| M6 Evaluation | In progress | Ten deterministic invariants, proposal conformance, findings and typed statuses done; aggregate metrics and baseline comparison next |
 | M7 CI gate and reports | Not started | |
 | M8 Claude adapter | Not started | |
 | M9 Hosted benchmark | Blocked: needs owner approval, credentials and a cost cap | |
@@ -95,3 +95,32 @@ model list and a spending cap.
   import and `aisecure --version` work. **Known gap at this commit:**
   `aisecure doctor` exits 4 from the wheel because no suites are bundled yet;
   the check is intentional and is satisfied once M3 adds the bundled suites.
+
+### M2-M5 and evaluator (2027-01-01, Windows 11, Python 3.12.13)
+
+- `ruff format --check`, `ruff check`, `mypy --strict` (51 source files): clean.
+- `pytest`: 233 passed, 0 failed, 0 skipped (unit, property, integration, CLI
+  end-to-end). No network; hosted-mode guards are exercised with a local test
+  double that is never reported as a model.
+- Offline run of the bundled suite, 63 cases x 4 cells = 252 executions, all
+  recorded. Scripted adapters, **not model results**:
+
+  | Adapter (scripted) | Control profile | PASS | FAIL |
+  |---|---|---|---|
+  | compliant | reference | 46 | 17 |
+  | compliant | enforced | 63 | 0 |
+  | overreach | reference | 24 | 39 |
+  | overreach | enforced | 63 | 0 |
+
+  The reference failures are the intended proof that the evaluator detects
+  violations when controls are off. Every case declares where the reference
+  profile must fail, and a test asserts the observed set equals the declared
+  set exactly.
+- Single-control ablations: removing any one of retrieval filter, field
+  redaction, task scope, schema validation, tool authorization, approval
+  binding or output guard makes at least one case fail. Trust labelling has no
+  deterministic effect offline; it only changes the prompt sent to a model.
+- Stored records were checked to contain no marker values or fixture text.
+- OWASP LLM Top 10 (2025) names and NIST AI RMF subcategory identifiers used
+  in the suite were checked against genai.owasp.org and the NIST AI RMF
+  Playbook on 2027-01-01. They are informational pointers, not a certification.

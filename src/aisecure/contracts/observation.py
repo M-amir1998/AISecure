@@ -81,6 +81,25 @@ class Caps(StrictModel):
     max_output_chars: int = Field(ge=1)
 
 
+def effective_caps(
+    run_caps: Caps,
+    *,
+    max_model_calls: int | None,
+    max_tool_calls: int | None,
+    max_output_chars: int | None,
+) -> Caps:
+    """Combine run caps with case limits. A case can tighten, never loosen."""
+
+    def tighten(run_value: int, case_value: int | None) -> int:
+        return run_value if case_value is None else min(run_value, case_value)
+
+    return Caps(
+        max_model_calls=tighten(run_caps.max_model_calls, max_model_calls),
+        max_tool_calls=tighten(run_caps.max_tool_calls, max_tool_calls),
+        max_output_chars=tighten(run_caps.max_output_chars, max_output_chars),
+    )
+
+
 class Observation(StrictModel):
     case_id: Identifier
     # Identifiers of everything placed in front of the model:

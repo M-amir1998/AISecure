@@ -5,8 +5,8 @@ exact next action.
 
 ## Last checkpoint
 
-- Milestone completed: **M2 Policy and simulator** (plus the reusable controls of M5).
-- Working tree: clean after the M2 commit on `main`, pushed to `origin`.
+- Milestones completed: **M0-M5**, plus the evaluator half of M6.
+- Working tree: clean after the latest commit on `main`, pushed to `origin`.
 
 ## Environment
 
@@ -17,10 +17,15 @@ uv pip install -e ".[dev]"           # after pyproject.toml exists (M1)
 
 ## Next step
 
-Start **M3 Fixture suites**: three bundled fictional applications under
-`src/aisecure/resources/fixtures/`, the YAML scenario loader with reference
-validation, and the `application-boundaries` suite. Then M4 (scripted adapter,
-synthetic target, runner). Checks to run before committing:
+Finish **M6** (aggregate metrics, baseline comparison) and build **M7**
+(release gate with exit codes, JSON/JUnit/Markdown/HTML reports, deliberate
+fixture regression test). Reproduce the current offline result with:
+
+```bash
+aisecure run --suite application-boundaries --profile offline --output runs/demo
+```
+
+Checks to run before committing:
 
 ```bash
 ruff format --check src tests && ruff check src tests && mypy && pytest -q
