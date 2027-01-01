@@ -5,8 +5,8 @@ exact next action.
 
 ## Last checkpoint
 
-- Milestone completed: **M0 Audit**.
-- Working tree: clean after the M0 commit on `main`, pushed to `origin`.
+- Milestone completed: **M1 SDK skeleton**.
+- Working tree: clean after the M1 commit on `main`, pushed to `origin`.
 
 ## Environment
 
@@ -17,9 +17,13 @@ uv pip install -e ".[dev]"           # after pyproject.toml exists (M1)
 
 ## Next step
 
-Start **M1 SDK skeleton**: `pyproject.toml` (Hatchling, `src/` layout), typed
-contracts, versioned configuration, `aisecure --help` and `aisecure doctor`,
-then a first wheel build and clean-install smoke test.
+Start **M2 Policy and simulator**: deny-by-default policy engine, approval
+binding, in-memory world state with snapshot diffing, ephemeral markers, and
+unit/property tests. Checks to run before committing:
+
+```bash
+ruff format --check src tests && ruff check src tests && mypy && pytest -q
+```
 
 ## Open owner decisions
 

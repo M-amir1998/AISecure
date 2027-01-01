@@ -8,7 +8,7 @@ planned. See [handoff.md](handoff.md) for the exact next step.
 | Milestone | State | Evidence |
 |---|---|---|
 | M0 Audit | Done | This file |
-| M1 SDK skeleton | Not started | |
+| M1 SDK skeleton | Done | Typed contracts, `aisecure doctor`, 26 unit tests, ruff and strict mypy clean, wheel and sdist build, `twine check` passed |
 | M2 Policy and simulator | Not started | |
 | M3 Fixture suites | Not started | |
 | M4 Offline runner | Not started | |
@@ -84,5 +84,14 @@ model list and a spending cap.
 
 ## Verified results
 
-None yet. Test, lint, type-check, build and gate results are added here as
-milestones complete.
+### M1 (2027-01-01, Windows 11, Python 3.12.13)
+
+- `ruff format --check`, `ruff check`: clean.
+- `mypy --strict` on `src/aisecure`: no issues in 17 files.
+- `pytest`: 26 passed, 0 failed, 0 skipped. Network access is blocked for the
+  default suite by a fixture.
+- `python -m build`: wheel and sdist built; `twine check`: passed.
+- Wheel installed into a fresh virtual environment outside the repository:
+  import and `aisecure --version` work. **Known gap at this commit:**
+  `aisecure doctor` exits 4 from the wheel because no suites are bundled yet;
+  the check is intentional and is satisfied once M3 adds the bundled suites.

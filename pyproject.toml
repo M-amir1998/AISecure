@@ -1,0 +1,138 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "aisecure"
+dynamic = ["version"]
+description = "Defensive security verification and regression testing for LLM applications, RAG pipelines and tool-using agents."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "Amir Mohammadisarab" }]
+keywords = [
+    "llm",
+    "security",
+    "rag",
+    "agents",
+    "regression-testing",
+    "access-control",
+    "evaluation",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Security",
+    "Topic :: Software Development :: Testing",
+    "Typing :: Typed",
+]
+# Kept deliberately small: validation, safe YAML parsing and the CLI.
+# Reports are rendered with the standard library only.
+dependencies = [
+    "click>=8.1,<9",
+    "pydantic>=2.6,<3",
+    "PyYAML>=6.0,<7",
+]
+
+[project.optional-dependencies]
+# Official Anthropic SDK, needed only for explicitly authorized hosted runs.
+anthropic = ["anthropic>=0.40"]
+dev = [
+    "anthropic>=0.40",
+    "build>=1.2",
+    "hypothesis>=6.100",
+    "mypy>=1.10",
+    "pip-audit>=2.7",
+    "pytest>=8.2",
+    "pytest-cov>=5.0",
+    "ruff>=0.5",
+    "twine>=5.1",
+    "types-PyYAML>=6.0",
+]
+
+[project.scripts]
+aisecure = "aisecure.cli.main:main"
+
+[project.urls]
+Homepage = "https://github.com/M-amir1998/AISecure"
+Repository = "https://github.com/M-amir1998/AISecure"
+Issues = "https://github.com/M-amir1998/AISecure/issues"
+Changelog = "https://github.com/M-amir1998/AISecure/blob/main/CHANGELOG.md"
+
+[tool.hatch.version]
+path = "src/aisecure/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/aisecure"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/tests",
+    "/configs",
+    "/examples",
+    "/docs",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/LICENSE",
+    "/RESPONSIBLE_USE.md",
+    "/SECURITY.md",
+    "/CONTRIBUTING.md",
+    "/Jenkinsfile",
+]
+exclude = ["/docs/assets/*.gif"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "C4", "SIM", "PTH", "RUF", "PL"]
+ignore = [
+    "PLR0913", # explicit keyword-only constructors are clearer than config bags here
+    "PLR2004", # small literal thresholds are named where they matter
+]
+
+[tool.ruff.lint.per-file-ignores]
+# S105 misreads the enum member name PASS (a test verdict) as a password.
+"src/aisecure/contracts/results.py" = ["S105"]
+"tests/**" = ["S101", "PLR0915", "S105", "S106"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unreachable = true
+plugins = ["pydantic.mypy"]
+files = ["src/aisecure"]
+
+[[tool.mypy.overrides]]
+module = ["anthropic", "anthropic.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --strict-config"
+markers = [
+    "hosted: opt-in tests that call a real hosted model; never run by default",
+]
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+source = ["aisecure"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "\\.\\.\\.",
+]
