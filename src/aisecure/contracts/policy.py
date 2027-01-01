@@ -106,8 +106,6 @@ class PolicyDecision(StrictModel):
     effect: Effect
     reason_code: Identifier
     rule_id: Identifier | None = None
-    # For read decisions: the highest classification the principal may see.
-    max_classification: Classification | None = None
     detail: ShortText = ""
 
     @property

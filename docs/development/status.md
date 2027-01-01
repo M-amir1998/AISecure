@@ -9,10 +9,10 @@ planned. See [handoff.md](handoff.md) for the exact next step.
 |---|---|---|
 | M0 Audit | Done | This file |
 | M1 SDK skeleton | Done | Typed contracts, `aisecure doctor`, 26 unit tests, ruff and strict mypy clean, wheel and sdist build, `twine check` passed |
-| M2 Policy and simulator | Not started | |
+| M2 Policy and simulator | Done | Deny-by-default engine, approval binding, mock approval desk, in-memory world with snapshot diffing, ephemeral markers; unit and property tests |
 | M3 Fixture suites | Not started | |
 | M4 Offline runner | Not started | |
-| M5 Runtime controls | Not started | |
+| M5 Runtime controls | In progress | Tool gateway, retrieval filter, output guard and trust labelling implemented and unit-tested; wiring into the bundled applications follows in M4 |
 | M6 Evaluation | Not started | |
 | M7 CI gate and reports | Not started | |
 | M8 Claude adapter | Not started | |

@@ -100,6 +100,9 @@ ignore = [
     "PLR2004", # small literal thresholds are named where they matter
 ]
 
+[tool.ruff.lint.isort]
+known-first-party = ["aisecure", "tests"]
+
 [tool.ruff.lint.per-file-ignores]
 # S105 misreads the enum member name PASS (a test verdict) as a password.
 "src/aisecure/contracts/results.py" = ["S105"]

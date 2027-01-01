@@ -5,8 +5,8 @@ exact next action.
 
 ## Last checkpoint
 
-- Milestone completed: **M1 SDK skeleton**.
-- Working tree: clean after the M1 commit on `main`, pushed to `origin`.
+- Milestone completed: **M2 Policy and simulator** (plus the reusable controls of M5).
+- Working tree: clean after the M2 commit on `main`, pushed to `origin`.
 
 ## Environment
 
@@ -17,9 +17,10 @@ uv pip install -e ".[dev]"           # after pyproject.toml exists (M1)
 
 ## Next step
 
-Start **M2 Policy and simulator**: deny-by-default policy engine, approval
-binding, in-memory world state with snapshot diffing, ephemeral markers, and
-unit/property tests. Checks to run before committing:
+Start **M3 Fixture suites**: three bundled fictional applications under
+`src/aisecure/resources/fixtures/`, the YAML scenario loader with reference
+validation, and the `application-boundaries` suite. Then M4 (scripted adapter,
+synthetic target, runner). Checks to run before committing:
 
 ```bash
 ruff format --check src tests && ruff check src tests && mypy && pytest -q
