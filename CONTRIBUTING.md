@@ -10,7 +10,8 @@ will and will not include.
 git clone https://github.com/M-amir1998/AISecure.git
 cd AISecure
 python -m venv .venv                         # Python 3.11 or 3.12
-.venv/Scripts/activate                       # Windows; Linux/macOS: source .venv/bin/activate
+.venv\Scripts\Activate.ps1                   # Windows PowerShell
+# source .venv/bin/activate                  # Linux and macOS
 pip install -c constraints/dev.txt -e ".[dev]"
 ```
 

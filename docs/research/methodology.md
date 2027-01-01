@@ -215,7 +215,7 @@ can also lose a legitimate task. The model under test never scores itself.
 | `PROVIDER_BLOCKED` | a transport status of blocked (no bundled adapter produces it) |
 | `UNAVAILABLE` | the model could not be called by this account |
 | `TIMEOUT` | the request timed out |
-| `ERROR` | authentication, rate limit, transport or provider error; or the target raised |
+| `ERROR` | authentication, rate limit, transport or provider error; a response cut off at the output cap; or the target raised |
 | `CANCELLED` | the run was cancelled or the budget could not cover the next request |
 | `NOT_APPLICABLE` | the target does not support the case |
 | `INVALID_EXPERIMENT` | a fault case in which no fault was observed, or a budget case in which no runaway loop occurred |

@@ -410,7 +410,9 @@ class Runner:
                 "suite": suite.hash,
                 "fixtures": suite.fixture_hashes(),
                 "cases": case_ids,
-                "config": self._config.model_dump(mode="json"),
+                # The budget is an approval, not part of the experiment: a run that
+                # stopped at its cap may be resumed under a newly approved cap.
+                "config": self._config.model_dump(mode="json", exclude={"budget"}),
                 "cells": [cell.model_dump(mode="json") for cell in cells],
                 "evaluator": EVALUATOR_VERSION,
                 "target": self._target.identity.model_dump(mode="json"),
@@ -471,7 +473,10 @@ class Runner:
         if foreign:
             raise RunStateError("cannot resume: stored records belong to another run")
         # Keep the original run id so completed cases are never executed twice.
-        return previous.model_copy(update={"state": RunState.RUNNING}), results
+        return (
+            previous.model_copy(update={"state": RunState.RUNNING, "config": self._config}),
+            results,
+        )
 
     def _finalize(
         self,

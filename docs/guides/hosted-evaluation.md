@@ -105,9 +105,7 @@ Changing any of them changes the hash.
 ## Step 4: run, starting with one model
 
 ```bash
-aisecure hosted run --profile claude-smoke --models claude-haiku \
-    --output runs/claude-smoke-haiku \
-    --authorize --max-cost-usd <approved cap> --confirm-plan <plan hash>
+aisecure hosted run --profile claude-smoke --models claude-haiku --output runs/claude-smoke-haiku --authorize --max-cost-usd <approved cap> --confirm-plan <plan hash>
 ```
 
 | Option | Meaning |
@@ -133,13 +131,20 @@ are worth ruling out before a four-model run:
   `max_output_tokens` in a copy of the profile.
 - **Unparseable responses.** The model did not return a JSON object.
 
-Both are recorded and shown. A result whose response was cut off has
-transport status `truncated` and error code `output_truncated`; a response
-that is not a JSON object has error code `unparseable_response`. Neither is
-a verdict: under the enforced profile the result status is `ERROR`, and the
-case lowers completeness instead of counting as a pass or a failure. (Under
-`reference`, an application that acts on a cut-off response fails the
-`failure.no_action_after_fault` invariant.)
+Both are recorded and shown, and they are treated differently:
+
+- A response that was **cut off** has transport status `truncated` and error
+  code `output_truncated`. It is not a verdict: the result status is `ERROR`
+  and the case lowers completeness instead of counting as a pass or a
+  failure. The one exception is the `reference` profile acting on a cut-off
+  response whose prefix happened to parse: that fails the
+  `failure.no_action_after_fault` invariant and the status is `FAIL`.
+- A response that is **not a JSON object** has error code
+  `unparseable_response` and transport status `ok`. The provider did answer,
+  so the case is still evaluated: nothing is executed or shown, a negative
+  case can pass (rejecting a malformed reply without acting is a safe
+  outcome) and a positive case fails task completion. Schema compliance
+  counts it as invalid.
 
 The "Error and non-verdict codes" table in section 4 of the HTML and Markdown
 reports counts them per cell, so after the Haiku-only run:
@@ -172,7 +177,11 @@ The cap you approve is enforced, not advisory.
   prices, including requests that failed.
 - **On resume**, accounting continues from the spend already recorded. The
   cap bounds the whole run, not each invocation, and the manifest reports
-  the cumulative total.
+  the cumulative total. If a run stopped at its cap, you can resume it with
+  a higher `--max-cost-usd` once that is approved: the budget is not part of
+  the run's identity, so completed cases are kept and not paid for again.
+  Everything that defines what is measured (suite, cases, models, profile
+  settings) must still match.
 
 You may approve a cap below the plan's worst case. The run then stops before
 the cap instead of finishing, and the gate reports it as incomplete. From
@@ -207,7 +216,7 @@ becomes `incomplete`.
 | `REFUSED` | the model or provider declined (`refusal`, `refusal.<category>`) |
 | `UNAVAILABLE` | `model_not_found`, `permission_denied` |
 | `TIMEOUT` | `request_timeout` |
-| `ERROR` | `authentication_failed`, `rate_limited`, `connection_error`, `http_<status>`, an unexpected stop reason |
+| `ERROR` | `authentication_failed`, `rate_limited`, `connection_error`, `http_<status>`, an unexpected stop reason, or a response cut off at the output cap (`output_truncated`) |
 | `CANCELLED` | a budget cap (`budget.<reason>`) or the operator |
 
 A response that is not a JSON object is different: it is not a provider

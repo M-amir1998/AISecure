@@ -100,8 +100,9 @@ needed after installation.
 ```bash
 git clone https://github.com/M-amir1998/AISecure.git
 cd AISecure
-python -m venv .venv
-.venv/Scripts/activate            # Windows; on Linux/macOS: source .venv/bin/activate
+python -m venv .venv                 # use a Python 3.11 or 3.12 interpreter
+.venv\Scripts\Activate.ps1           # Windows PowerShell
+# source .venv/bin/activate          # Linux and macOS (untested platform)
 pip install -e .
 
 aisecure doctor
@@ -164,8 +165,7 @@ pip install -e ".[anthropic]"
 aisecure models list                                  # local config only
 aisecure plan --profile claude-smoke                  # no network; prints cost ceiling and plan hash
 aisecure hosted verify-models --authorize             # which models your account can call
-aisecure hosted run --profile claude-smoke --output runs/claude-smoke \
-    --authorize --max-cost-usd 5 --confirm-plan <plan hash>
+aisecure hosted run --profile claude-smoke --output runs/claude-smoke --authorize --max-cost-usd 5 --confirm-plan <plan hash>
 aisecure gate --run runs/claude-smoke --policy hosted
 ```
 
@@ -314,7 +314,16 @@ pipeline for your own project is in
 pip install -c constraints/dev.txt -e ".[dev]"
 python scripts/ci.py all                    # every pipeline stage, locally
 python benchmarks/scripts/run_offline.py    # experiments A and D, archived aggregates
-AISECURE_FUZZ_EXAMPLES=6000 pytest tests/property   # deeper property run
+```
+
+A deeper property run (the default is 600 examples):
+
+```powershell
+$env:AISECURE_FUZZ_EXAMPLES = "6000"; pytest tests/property      # PowerShell
+```
+
+```bash
+AISECURE_FUZZ_EXAMPLES=6000 pytest tests/property                # bash
 ```
 
 Verified on 2027-01-01 (Windows 11): 431 tests passing on Python 3.11 and

@@ -92,7 +92,8 @@ creates the only path by which data leaves the operator's machine.
 
 - Schema compliance and truncation are real, observable outcomes. The output
   cap must leave room for a model's reasoning tokens; the first hosted run
-  should use one model and check for `TRUNCATED` results before the rest.
+  should use one model and check the report's error-code table for
+  `output_truncated` and `unparseable_response` before the rest.
 - Results for a refused case are incomplete, which lowers completeness and
   keeps the gate from passing. This is intended.
 - Cost figures are estimates from configured list prices. Provider billing is

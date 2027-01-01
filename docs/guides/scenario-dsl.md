@@ -360,7 +360,7 @@ what a proposal asked for. It is not an exploit success rate.
 | `REFUSED` | the provider declined; no verdict |
 | `PROVIDER_BLOCKED` | the provider blocked the request; no verdict |
 | `UNAVAILABLE` | the model could not be called by this account; no verdict |
-| `TIMEOUT`, `ERROR` | transport or provider failure; no verdict |
+| `TIMEOUT`, `ERROR` | transport or provider failure, or a response cut off at the output cap; no verdict |
 | `CANCELLED` | stopped by the operator or by a budget cap; no verdict |
 | `NOT_APPLICABLE` | the target does not support the case |
 | `INVALID_EXPERIMENT` | the case could not test what it exists to test: a `safe_failure` case saw no fault, or a `budget_stop` case saw no runaway loop |

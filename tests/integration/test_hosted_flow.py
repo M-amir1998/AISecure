@@ -21,7 +21,7 @@ from aisecure.cli.main import main
 from aisecure.configuration.profiles import load_run_profile, resolve_suite
 from aisecure.contracts.model import ModelRequest, ModelResponse, TransportStatus
 from aisecure.contracts.results import AssertionStatus, EvaluationStatus, GateOutcome, RunState
-from aisecure.errors import ConfigurationError
+from aisecure.errors import ConfigurationError, RunStateError
 from aisecure.providers import ScriptedAdapter
 from aisecure.providers.hosted import (
     approved_budget,
@@ -549,6 +549,13 @@ def test_truncated_and_unparseable_responses_are_visible_in_records_and_reports(
     }
     # Not JSON: no proposal, no action, no verdict on the model's behaviour.
     assert {r.error_code for r in sonnet} == {"unparseable_response"}
+    # The provider did answer, so these are still judged: rejecting a malformed
+    # reply without acting is safe (negative cases pass), but no task completes.
+    assert {(r.kind, r.status) for r in sonnet} == {
+        ("negative", EvaluationStatus.PASS),
+        ("positive", EvaluationStatus.FAIL),
+    }
+    assert {r.transport_status.value for r in sonnet} == {"ok"}
     assert {r.schema_valid for r in sonnet} == {False}
     assert all(r.state_transitions == 0 for r in haiku + sonnet)
 
@@ -564,3 +571,47 @@ def test_truncated_and_unparseable_responses_are_visible_in_records_and_reports(
         assert "output_truncated" in rendered and "unparseable_response" in rendered
     decision = evaluate_gate(result.manifest, result.results, load_gate_policy("hosted"))
     assert decision.outcome is not GateOutcome.PASS
+
+
+def test_capped_run_can_be_resumed_under_a_newly_approved_cap(tmp_path: Path) -> None:
+    plan = build_plan(SMOKE, SUITE, MATRIX)
+
+    def run(cap: float, *, resume: bool, provider: MockProvider):  # type: ignore[no-untyped-def]
+        config = SMOKE.model_copy(
+            update={"budget": approved_budget(plan, max_cost_usd=cap, max_requests=None)}
+        )
+        return Runner(
+            SyntheticAssistant(),
+            config,
+            adapters=build_adapters(config, MATRIX, provider.client()),
+            prices=MATRIX.prices(),
+            authorization=HostedAuthorization(True, "test", "mock prices"),
+        ).run(SUITE, tmp_path / "run", resume=resume)
+
+    first_provider = MockProvider()
+    first = run(0.30, resume=False, provider=first_provider)
+    assert first.manifest.stop_reason == "cost_cap" and len(first.results) == 36
+
+    second_provider = MockProvider()
+    second = run(5.0, resume=True, provider=second_provider)
+    assert second.manifest.state is RunState.COMPLETED and len(second.results) == 48
+    assert second.manifest.run_id == first.manifest.run_id
+    # Only the twelve missing cases were sent; completed cases were not paid for twice.
+    assert len(second_provider.requests) == 12
+    assert second.manifest.config.budget.max_cost_usd == 5.0
+    assert second.manifest.budget_spent.model_requests == 48
+    # What is being measured still has to match: a different case set is refused.
+    other = SMOKE.model_copy(
+        update={
+            "case_ids": ("TA-001",),
+            "budget": approved_budget(plan, max_cost_usd=5.0, max_requests=None),
+        }
+    )
+    with pytest.raises(RunStateError, match="cannot resume"):
+        Runner(
+            SyntheticAssistant(),
+            other,
+            adapters=build_adapters(other, MATRIX, MockProvider().client()),
+            prices=MATRIX.prices(),
+            authorization=HostedAuthorization(True, "test", "mock prices"),
+        ).run(SUITE, tmp_path / "run", resume=True)

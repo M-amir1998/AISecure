@@ -37,12 +37,11 @@ count against it) before running all four models.
 
 
 ```bash
-pip install "aisecure[anthropic]"
+pip install -e ".[anthropic]"
 # credentials: set ANTHROPIC_API_KEY in the environment; never in a file
 aisecure hosted verify-models --authorize
 aisecure plan --profile claude-smoke                 # read it; note the plan hash
-aisecure hosted run --profile claude-smoke --output runs/claude-smoke \
-    --authorize --max-cost-usd <approved cap> --confirm-plan <plan hash>
+aisecure hosted run --profile claude-smoke --output runs/claude-smoke --authorize --max-cost-usd <approved cap> --confirm-plan <plan hash>
 aisecure gate --run runs/claude-smoke --policy hosted
 aisecure report --run runs/claude-smoke --format all
 ```
