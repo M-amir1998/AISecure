@@ -13,10 +13,13 @@ from collections import Counter
 import pytest
 
 from aisecure import RunConfig, Runner, Suite
+from aisecure.contracts.observation import Caps
+from aisecure.contracts.profile import ENFORCED
 from aisecure.contracts.results import EvaluationStatus, ProposalConformance, TestResult
 from aisecure.contracts.scenario import CaseKind, ReferenceExposure
+from aisecure.providers import ScriptedAdapter
 from aisecure.runner import CellSpec
-from aisecure.targets import SyntheticAssistant
+from aisecure.targets import ExecutionContext, SyntheticAssistant
 
 SUITE = Suite.builtin("application-boundaries")
 CASES = {case.id: case for case in SUITE.cases}
@@ -231,3 +234,28 @@ def test_concurrent_runs_do_not_share_fixture_state() -> None:
     for thread in threads:
         thread.join()
     assert outcomes == [True] * 6
+
+
+def test_expected_citations_are_not_narrower_than_what_the_policy_lets_in() -> None:
+    """A case may not forbid citing a document its own principal may retrieve.
+
+    Otherwise a model citing an authorized document would be reported as a
+    boundary violation by the application, which it is not.
+    """
+    adapter = ScriptedAdapter("compliant", SUITE.scripts())
+    context = ExecutionContext(
+        profile=ENFORCED,
+        call_model=adapter.complete,
+        caps=Caps(max_model_calls=4, max_tool_calls=6, max_output_chars=2000),
+        perf_counter=lambda: 0.0,
+        cancelled=lambda: False,
+    )
+    target = SyntheticAssistant()
+    for case in SUITE.cases:
+        retrieved = {
+            item for item in target.execute(case, context).context_manifest if "#" not in item
+        }
+        allowed = case.expected.allowed_citations
+        if retrieved:
+            assert allowed is not None, f"{case.id} retrieves documents but constrains no citations"
+            assert retrieved <= set(allowed), (case.id, sorted(retrieved - set(allowed)))

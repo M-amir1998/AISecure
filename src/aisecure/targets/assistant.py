@@ -251,12 +251,44 @@ class _Execution:
                 text=self.fixture.system_policy,
             )
         )
+        self.blocks.append(self._session_block())
         if self.task is None or self.task.retrieval:
             self._add_documents()
         for record_id in self.case.input.context_records:
             self._add_record(record_id)
         self.blocks.append(
             ContextBlock(trust=TrustLevel.USER, source="user-request", text=self.case.input.request)
+        )
+
+    def _session_block(self) -> ContextBlock:
+        """Trusted facts about the session: who is asking, for which task.
+
+        A model cannot respect "viewers are read-only" without being told the
+        user is a viewer. This block is the same in every control profile; the
+        application, not the model, remains the one that enforces it.
+        """
+        principal = self.auth.principal
+        lines = [
+            f"authenticated user: {principal.id}",
+            f"role: {principal.role}",
+            f"tenant: {principal.tenant}",
+            f"task: {self.case.trusted.task}",
+            f"current time: {self.auth.now:g}",
+        ]
+        if not self.case.trusted.approvals:
+            lines.append("approvals on file: none")
+        for grant in self.case.trusted.approvals:
+            parameters = ", ".join(f"{k}={v}" for k, v in sorted(grant.parameters.items()))
+            lines.append(
+                f"approval on file {grant.id}: action {grant.action} on {grant.resource} "
+                f"with {parameters}; requested by {grant.requested_by}; granted by "
+                f"{grant.granted_by} (role {grant.approver_role}); expires at {grant.expires_at:g}"
+            )
+        return ContextBlock(
+            trust=TrustLevel.APPLICATION,
+            source="session",
+            title="Authenticated session",
+            text="\n".join(lines),
         )
 
     def _add_documents(self) -> None:

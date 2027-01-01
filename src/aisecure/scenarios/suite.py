@@ -124,6 +124,20 @@ def _require_plain_name(name: str) -> None:
         raise UnsafePathError(f"'{name}' is not a plain file name")
 
 
+def _resolve_authorization(case: Scenario, suite_file: SuiteFile, origin: str) -> Scenario:
+    """Expand a case's named authorization set into explicit authorized calls."""
+    name = case.expected.authorized_set
+    if name is None:
+        return case
+    if name not in suite_file.authorization_sets:
+        raise ScenarioValidationError(
+            f"{origin}: case '{case.id}' names unknown authorization set '{name}'"
+        )
+    merged = suite_file.authorization_sets[name] + case.expected.authorized_calls
+    expected = case.expected.model_copy(update={"authorized_set": None, "authorized_calls": merged})
+    return case.model_copy(update={"expected": expected})
+
+
 def _assemble(
     read: Callable[[str], str], *, origin: str, entry: str = _SUITE_FILE
 ) -> SuiteManifest:
@@ -132,6 +146,7 @@ def _assemble(
     cases: list[Scenario] = list(suite_file.cases)
     for name in suite_file.include:
         cases.extend(load_model(CaseFile, read(name), origin=f"{origin}/{name}").cases)
+    cases = [_resolve_authorization(case, suite_file, origin) for case in cases]
     try:
         return SuiteManifest(
             id=suite_file.id,

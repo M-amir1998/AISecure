@@ -9,7 +9,8 @@ name: claude-benchmark
 description: Four Claude families on all hosted-eligible cases, two profiles, two repetitions.
 mode: hosted
 effort: low
-max_output_tokens: 3000
+# Thinking tokens count against this cap on current models; keep headroom.
+max_output_tokens: 4000
 timeout_seconds: 120
 max_retries: 2
 repetitions: 2

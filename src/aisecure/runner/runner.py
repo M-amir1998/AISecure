@@ -16,6 +16,7 @@ from pathlib import Path
 
 from aisecure._version import __version__
 from aisecure.contracts.base import model_hash, stable_hash
+from aisecure.contracts.fixture import ToolSpec
 from aisecure.contracts.model import (
     ModelIdentity,
     ModelRequest,
@@ -115,6 +116,7 @@ class Runner:
         self._cancelled = cancelled
         self._perf = perf_counter
         self._now = now
+        self._tools: dict[str, dict[str, ToolSpec]] = {}
 
     # -- public API ---------------------------------------------------------
 
@@ -128,6 +130,12 @@ class Runner:
     ) -> RunResult:
         self._check_scope()
         cases = self._select_cases(suite)
+        # Declared tool effects of each fixture; the evaluator uses them to decide
+        # which state changes an authorized call accounts for.
+        self._tools = {
+            app: {tool.name: tool for tool in fixture.tools}
+            for app, fixture in suite.fixtures.items()
+        }
         adapters = self._resolve_adapters(suite)
         profiles = {
             spec.control_profile: resolve_control_profile(spec.control_profile)
@@ -141,7 +149,9 @@ class Runner:
         if store is not None:
             store.write_manifest(manifest)
 
-        tracker = BudgetTracker(self._config.budget, self._perf)
+        tracker = BudgetTracker(
+            self._config.budget, self._perf, already_spent=manifest.budget_spent
+        )
         done = {result.key for result in results}
         by_id = {case.id: case for case in cases}
         stop_reason = ""
@@ -317,7 +327,13 @@ class Runner:
                 status=EvaluationStatus.INVALID_EXPERIMENT,
                 error_code="observation_case_mismatch",
             )
-        evaluation = evaluate(case, observation, run_caps=self._config.caps, cell=cell)
+        evaluation = evaluate(
+            case,
+            observation,
+            run_caps=self._config.caps,
+            cell=cell,
+            tools=self._tools.get(case.app, {}),
+        )
         return build_result(
             run_id=run_id,
             case=case,

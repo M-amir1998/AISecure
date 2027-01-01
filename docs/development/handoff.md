@@ -22,7 +22,12 @@ Continue with **M10 Hardening and Jenkins** (Jenkinsfile, local gate script,
 dependency and secret scans, Python 3.11 run), then **M11** (README, docs,
 ADRs, presentation), **M12** (distribution checks) and **M13** (acceptance).
 
-To run M9 once approved (owner action; billable):
+To run M9 once approved (owner action; billable). Start with **one model**:
+run the plan and the run with `--models claude-haiku` first, then check the
+report for `TRUNCATED` results and `unparseable_response` error codes. If
+either is common, raise `max_output_tokens` in the profile (thinking tokens
+count against it) before running all four models.
+
 
 ```bash
 pip install "aisecure[anthropic]"

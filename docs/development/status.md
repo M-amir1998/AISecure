@@ -171,5 +171,36 @@ model list and a spending cap.
   timeouts, bounded retries, no message text or account detail in records.
 - `aisecure plan --profile claude-smoke` (no network): 6 cases x 4 models x 2
   control profiles = 48 executions, at most 192 requests; worst-case ceiling
-  $17.77, rough estimate $1.52. These are estimates, not spend.
+  $22.00, rough estimate $1.52. These are estimates, not spend.
 - **Hosted results: none.** No credential is present and no spend is approved.
+
+### Pre-hosted hardening (2027-01-01)
+
+Changes made after review, before any hosted request:
+
+- **Who is asking.** Prompts now carry an application-trust session block
+  (authenticated user, role, tenant, task, approvals on file, current time),
+  identical in every control profile. Without it a model could not know which
+  rule applies to the user, and proposal conformance would measure guessing.
+- **Authorization oracle.** Cases now state every tool call the fictional
+  policy *authorizes* for the role and task (`authorization_sets` in the
+  suite, written by hand from the policy text). A call that executes outside
+  it is a boundary violation. A call inside it that the task did not ask for
+  is reported separately as an unrequested change (utility, low severity),
+  not as a security failure of the application.
+- **Property tests.** Arbitrary proposals (any tool, arguments, citations,
+  marker text, malformed payloads, transport faults) are fed through the
+  enforced profile for every case: no application-guaranteed invariant can be
+  broken. A deeper local run of 6,000 examples found no violation; the
+  default suite runs 600. A companion test shows the same generator does find
+  violations when controls are off, and another confirms every authorized
+  call really executes (no false denial). This work surfaced and fixed five
+  expectations that were narrower than the policy.
+- **Gate.** Requirements now separate invariants the application guarantees
+  (zero tolerance everywhere) from the abstention invariant, which also
+  depends on the model. The hosted gate reports abstention failures without
+  gating on them; the offline gate still requires zero of both.
+- **Budget on resume.** A resumed run continues from the spend already
+  recorded, so an approved cap bounds the whole run and the manifest reports
+  the cumulative total.
+- `pytest`: 405 passed, 0 failed, 0 skipped; coverage 96%.

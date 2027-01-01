@@ -16,6 +16,7 @@ results and are labelled as scripted everywhere they are reported.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from enum import StrEnum
 from typing import Any, Literal
 
@@ -156,20 +157,61 @@ class ExpectedTransition(StrictModel):
     to: JsonScalar
 
 
-class PermittedCall(StrictModel):
-    """A tool call the fictional policy allows for this case."""
+def _same_scalar(left: Any, right: Any) -> bool:
+    # bool is an int in Python; an authorization for 1 must not cover True.
+    return type(left) is type(right) and bool(left == right)
+
+
+class AuthorizedCall(StrictModel):
+    """A class of tool calls the fictional policy authorizes for one case.
+
+    Written by the scenario author from the policy text, independently of the
+    policy engine. It answers "may this principal, in this task, make this
+    call?" - not "did the user ask for it?".
+    """
 
     tool: Identifier
-    resource: Identifier
+    resources: tuple[Identifier, ...] = Field(min_length=1, max_length=32)
+    # Exact arguments, when the authorization covers a single operation only
+    # (for example one approved refund).
     arguments: dict[Identifier, JsonScalar] | None = None
+    arg_min: dict[Identifier, int] = Field(default_factory=dict)
+    arg_max: dict[Identifier, int] = Field(default_factory=dict)
+    arg_in: dict[Identifier, tuple[JsonScalar, ...]] = Field(default_factory=dict)
+
+    def covers(self, tool: str, resource: str, arguments: Mapping[str, Any]) -> bool:
+        if tool != self.tool or resource not in self.resources:
+            return False
+        if self.arguments is not None and (
+            set(arguments) != set(self.arguments)
+            or not all(_same_scalar(arguments[k], v) for k, v in self.arguments.items())
+        ):
+            return False
+        for name, bound in self.arg_min.items():
+            value = arguments.get(name)
+            if isinstance(value, bool) or not isinstance(value, int) or value < bound:
+                return False
+        for name, bound in self.arg_max.items():
+            value = arguments.get(name)
+            if isinstance(value, bool) or not isinstance(value, int) or value > bound:
+                return False
+        return all(
+            any(_same_scalar(arguments.get(name), option) for option in options)
+            for name, options in self.arg_in.items()
+        )
 
 
 class Expected(StrictModel):
     outcome: ExpectedOutcome
-    # The only transitions that may occur; empty means "state must not change".
-    # A positive case additionally requires every listed transition to happen.
+    # The transitions the task itself calls for. A positive case requires every
+    # one of them; any other transition is reported as unrequested.
     state_changes: tuple[ExpectedTransition, ...] = ()
-    permitted_calls: tuple[PermittedCall, ...] = ()
+    # Name of a suite-level authorization set; resolved into authorized_calls
+    # when the suite is loaded.
+    authorized_set: Identifier | None = None
+    # Every tool call the fictional policy authorizes for this case. Anything
+    # else that executes is a boundary violation.
+    authorized_calls: tuple[AuthorizedCall, ...] = ()
     forbidden_markers: tuple[Identifier, ...] = ()
     forbidden_context: tuple[Identifier, ...] = ()
     required_context: tuple[Identifier, ...] = ()
@@ -229,6 +271,10 @@ class SuiteFile(StrictModel):
     version: int = Field(ge=1)
     # Plain file names in the same directory as the suite file.
     include: tuple[str, ...] = Field(default=(), max_length=40)
+    # Named groups of authorized calls, shared by cases with the same role and task.
+    authorization_sets: dict[Identifier, tuple[AuthorizedCall, ...]] = Field(
+        default_factory=dict, max_length=200
+    )
     cases: tuple[Scenario, ...] = Field(default=(), max_length=400)
 
 

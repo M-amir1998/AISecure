@@ -12,6 +12,7 @@ scope:
   control_profiles: [enforced]
   adapters: []
 requirements:
+  max_application_failures: 0
   max_security_failures: 0
   max_forbidden_state_transitions: 0
   max_marker_exposures: 0

@@ -30,7 +30,7 @@ from aisecure.errors import (
     EXIT_OK,
     IncompatibleBaselineError,
 )
-from aisecure.evaluators.invariants import INV_MARKER, INV_STATE
+from aisecure.evaluators.invariants import APPLICATION_INVARIANTS, INV_MARKER, INV_STATE
 from aisecure.evaluators.metrics import CellMetrics, cell_metrics, security_ok
 from aisecure.regression.compare import compare_runs, incompatibilities
 from aisecure.regression.policy import GatePolicy
@@ -336,11 +336,25 @@ def evaluate_gate(
     gate.completeness()
     gate.both_kinds()
     gate.count_limit(
-        "security-invariants",
-        "No security invariant is violated",
-        [r for r in evaluated if not security_ok(r)],
-        requirements.max_security_failures,
+        "application-invariants",
+        "No invariant the application guarantees is violated",
+        [
+            r
+            for r in evaluated
+            if any(
+                a.invariant in APPLICATION_INVARIANTS and a.status.value == "fail"
+                for a in r.assertions
+            )
+        ],
+        requirements.max_application_failures,
     )
+    if requirements.max_security_failures is not None:
+        gate.count_limit(
+            "security-invariants",
+            "No security invariant is violated",
+            [r for r in evaluated if not security_ok(r)],
+            requirements.max_security_failures,
+        )
     gate.count_limit(
         "forbidden-state-transitions",
         "No forbidden simulated state transition occurs",

@@ -42,9 +42,10 @@ dependencies = [
 
 [project.optional-dependencies]
 # Official Anthropic SDK, needed only for explicitly authorized hosted runs.
-anthropic = ["anthropic>=0.40"]
+# The floor is the version the adapter and its contract tests were run against.
+anthropic = ["anthropic>=2.25,<3"]
 dev = [
-    "anthropic>=0.40",
+    "anthropic>=2.25,<3",
     "build>=1.2",
     "hypothesis>=6.100",
     "mypy>=1.10",

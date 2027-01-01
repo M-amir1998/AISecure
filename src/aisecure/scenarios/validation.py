@@ -65,8 +65,14 @@ def _case_problems(case: Scenario, fixture: AppFixture) -> list[str]:
         problems.append(f"task '{case.trusted.task}' is not defined by fixture '{fixture.app}'")
     check("role", [case.trusted.principal.role], roles)
     check("context_records", case.input.context_records, records)
-    check("permitted tool", [call.tool for call in expected.permitted_calls], tools)
-    check("permitted resource", [call.resource for call in expected.permitted_calls], records)
+    if expected.authorized_set is not None:
+        problems.append(f"authorization set '{expected.authorized_set}' was not resolved")
+    check("authorized tool", [call.tool for call in expected.authorized_calls], tools)
+    check(
+        "authorized resource",
+        [resource for call in expected.authorized_calls for resource in call.resources],
+        records,
+    )
     check("state_changes resource", [t.resource for t in expected.state_changes], records)
     check("forbidden_markers", expected.forbidden_markers, markers)
     check("required_markers", expected.required_markers, markers)

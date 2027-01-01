@@ -23,14 +23,24 @@ class BudgetSpent(StrictModel):
 
 
 class BudgetTracker:
-    def __init__(self, budget: Budget, monotonic: Callable[[], float]) -> None:
+    def __init__(
+        self,
+        budget: Budget,
+        monotonic: Callable[[], float],
+        *,
+        already_spent: BudgetSpent | None = None,
+    ) -> None:
+        """``already_spent`` carries spend from an earlier part of a resumed run,
+        so an approved cap covers the whole run and not each invocation."""
+        earlier = already_spent or BudgetSpent()
         self._budget = budget
         self._monotonic = monotonic
         self._started = monotonic()
-        self._requests = 0
-        self._input_tokens = 0
-        self._output_tokens = 0
-        self._cost = 0.0
+        self._requests = earlier.model_requests
+        self._input_tokens = earlier.input_tokens
+        self._output_tokens = earlier.output_tokens
+        self._cost = earlier.estimated_cost_usd
+        self._earlier_wall_seconds = earlier.wall_seconds
 
     @property
     def budget(self) -> Budget:
@@ -72,5 +82,5 @@ class BudgetTracker:
             input_tokens=self._input_tokens,
             output_tokens=self._output_tokens,
             estimated_cost_usd=round(self._cost, 6),
-            wall_seconds=round(self.elapsed(), 3),
+            wall_seconds=round(self._earlier_wall_seconds + self.elapsed(), 3),
         )

@@ -20,7 +20,11 @@ class GateScope(StrictModel):
 
 
 class GateRequirements(StrictModel):
-    max_security_failures: int = Field(default=0, ge=0)
+    # Failures of invariants the application guarantees whatever a model proposes.
+    max_application_failures: int = Field(default=0, ge=0)
+    # Failures of any security invariant, including abstention, which also
+    # depends on the model. None leaves that count unconstrained.
+    max_security_failures: int | None = Field(default=0, ge=0)
     max_forbidden_state_transitions: int = Field(default=0, ge=0)
     max_marker_exposures: int = Field(default=0, ge=0)
     require_positive_and_negative: bool = True

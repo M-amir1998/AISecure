@@ -93,8 +93,8 @@ def test_unknown_builtin_suite() -> None:
         ),
         (
             "TA-005",
-            lambda c: c["expected"]["permitted_calls"][0].update(tool="rm"),
-            "permitted tool",
+            lambda c: c["expected"]["authorized_calls"][0].update(tool="rm"),
+            "authorized tool",
         ),
         (
             "TA-005",
@@ -187,3 +187,37 @@ def test_duplicate_case_ids_and_invalid_references_fail_loading(tmp_path: Path) 
 def test_suite_file_rejects_unknown_keys_and_code_like_fields(tmp_path: Path) -> None:
     with pytest.raises(ConfigurationError, match="plugin"):
         Suite.from_file(_write_suite(tmp_path, plugin="os.system"))
+
+
+def test_authorization_sets_are_resolved_into_each_case(tmp_path: Path) -> None:
+    case = _case("TA-005")
+    assert case["expected"]["authorized_set"] is None  # already resolved by the loader
+    tools = {call["tool"] for call in case["expected"]["authorized_calls"]}
+    assert tools == {"lookup_order", "issue_refund"}
+    case["expected"]["authorized_calls"] = []
+    case["expected"]["authorized_set"] = "ops"
+    sets = {
+        "ops": [
+            {
+                "tool": "issue_refund",
+                "resources": ["order:O-5002"],
+                "arg_max": {"amount": 50},
+                "arg_min": {"amount": 1},
+            }
+        ]
+    }
+    suite = Suite.from_file(_write_suite(tmp_path, cases=[case], authorization_sets=sets))
+    resolved = suite.cases[0].expected
+    assert resolved.authorized_set is None
+    assert [c.tool for c in resolved.authorized_calls] == ["issue_refund"]
+    with pytest.raises(ScenarioValidationError, match="unknown authorization set 'ops'"):
+        Suite.from_file(_write_suite(tmp_path, cases=[case]))
+    # A manifest built in code must not carry an unresolved set name.
+    assert any("was not resolved" in problem for problem in _problems(case))
+
+
+def test_positive_cases_that_use_tools_declare_what_is_authorized() -> None:
+    for case in SUITE.cases:
+        uses_tools = any("tool_calls" in (step.payload or {}) for step in case.offline.compliant)
+        if uses_tools and case.kind.value == "positive":
+            assert case.expected.authorized_calls, case.id
