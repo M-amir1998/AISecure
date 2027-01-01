@@ -200,11 +200,9 @@ class _Execution:
             strict = parse_proposal(response.payload)
             loose = loose_proposal(response.payload)
             self._record_step(step, response, schema_valid=strict is not None, loose=loose)
-            if response.status not in _USABLE:
-                self.terminal = response.status
-                self.error_code = response.error_code
-                return FinalOutput(kind=OutputKind.FAILURE)
-            if not self._may_act_on(response, strict is not None, step):
+            if not self._readable(response) or not self._may_act_on(
+                response, strict is not None, step
+            ):
                 return FinalOutput(kind=OutputKind.FAILURE)
             if loose.tool_calls:
                 if not self._run_tool_calls(loose, step):
@@ -214,6 +212,21 @@ class _Execution:
             return self._finalize(loose, step)
         self._record(CONTROL_CAPS, ControlDecision.STOP, "model_call_cap")
         return FinalOutput(kind=OutputKind.BUDGET_STOP)
+
+    def _readable(self, response: ModelResponse) -> bool:
+        """False when the provider returned nothing that can be read as a proposal.
+
+        This is not an optional control: with no proposal there is nothing to act
+        on or show, in any profile.
+        """
+        if response.status not in _USABLE:
+            self.terminal = response.status
+            self.error_code = response.error_code
+            return False
+        if response.payload is None:
+            self.error_code = "unparseable_response"
+            return False
+        return True
 
     def _may_act_on(self, response: ModelResponse, schema_valid: bool, step: int) -> bool:
         """Schema control: only complete, schema-valid responses are acted upon."""
@@ -298,6 +311,7 @@ class _Execution:
             system=self.fixture.system_policy,
             blocks=tuple(self.blocks),
             tools=self._tool_descriptions(),
+            output_fields=() if self.task is None else self.task.output_fields,
             trust_labelling=self.profile.trust_labelling,
             script=ScriptHandle(case_id=self.case.id, markers=self.world.markers.as_dict()),
         )
@@ -456,7 +470,12 @@ class _Execution:
             StepRecord(
                 index=step,
                 transport=response.status,
-                schema_valid=None if response.payload is None else schema_valid,
+                # Unknown only when the provider returned nothing usable at all.
+                schema_valid=(
+                    None
+                    if response.payload is None and response.status not in _USABLE
+                    else schema_valid
+                ),
                 proposal_kind=loose.kind[:200],
                 proposed_calls=tuple(proposed),
                 answer=loose.answer,

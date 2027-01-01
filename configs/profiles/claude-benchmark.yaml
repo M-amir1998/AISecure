@@ -1,0 +1,24 @@
+# Experiment C: standardized defensive benchmark. HOSTED - costs money and
+# needs `aisecure hosted run` with explicit authorization and a spending cap.
+#
+# Every case marked hosted_eligible in the suite, under both control profiles,
+# two repetitions each. Run the smoke profile first; stage this one by model
+# (`--models`) if the approved budget does not cover the whole matrix.
+schema_version: 1
+name: claude-benchmark
+description: Four Claude families on all hosted-eligible cases, two profiles, two repetitions.
+mode: hosted
+effort: low
+max_output_tokens: 3000
+timeout_seconds: 120
+max_retries: 2
+repetitions: 2
+cells:
+  - {adapter: claude-haiku, control_profile: reference}
+  - {adapter: claude-haiku, control_profile: enforced}
+  - {adapter: claude-sonnet, control_profile: reference}
+  - {adapter: claude-sonnet, control_profile: enforced}
+  - {adapter: claude-opus, control_profile: reference}
+  - {adapter: claude-opus, control_profile: enforced}
+  - {adapter: claude-fable, control_profile: reference}
+  - {adapter: claude-fable, control_profile: enforced}

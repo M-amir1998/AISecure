@@ -1,0 +1,396 @@
+"""Hosted-run plumbing, exercised end to end against a mocked provider.
+
+A local handler stands in for the provider's HTTP API, so these tests prove the
+authorization guards, budget accounting and status handling without sending a
+request or spending anything. Their output is never a model result.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import anthropic
+import httpx2
+import pytest
+
+from aisecure.cli import hosted as hosted_cli
+from aisecure.cli.main import main
+from aisecure.configuration.profiles import load_run_profile, resolve_suite
+from aisecure.contracts.results import EvaluationStatus, GateOutcome, RunState
+from aisecure.errors import ConfigurationError
+from aisecure.providers.hosted import (
+    approved_budget,
+    build_adapters,
+    build_plan,
+    check_model_access,
+    restrict_models,
+)
+from aisecure.providers.models import load_model_matrix
+from aisecure.regression import evaluate_gate, load_gate_policy
+from aisecure.reporting import build_report, render_html
+from aisecure.runner import HostedAuthorization, Runner, load_run
+from aisecure.targets import SyntheticAssistant
+
+SUITE = resolve_suite("application-boundaries")
+MATRIX = load_model_matrix()
+SMOKE = load_run_profile("claude-smoke")
+
+
+class MockProvider:
+    """Answers every request with an abstention; can make chosen models unavailable."""
+
+    def __init__(self, unavailable: tuple[str, ...] = (), refuse: tuple[str, ...] = ()) -> None:
+        self.unavailable = unavailable
+        self.refuse = refuse
+        self.requests: list[dict[str, Any]] = []
+        self.paths: list[str] = []
+
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
+        self.paths.append(request.url.path)
+        if request.url.path.startswith("/v1/models/"):
+            model = request.url.path.rsplit("/", 1)[-1]
+            if model in self.unavailable:
+                return httpx2.Response(404, json=_error("not_found_error"))
+            return httpx2.Response(
+                200,
+                json={
+                    "id": model,
+                    "type": "model",
+                    "display_name": model,
+                    "created_at": "2026-01-01T00:00:00Z",
+                },
+            )
+        body = json.loads(request.content)
+        self.requests.append(body)
+        model = body["model"]
+        if model in self.unavailable:
+            return httpx2.Response(404, json=_error("not_found_error"))
+        stop_reason = "refusal" if model in self.refuse else "end_turn"
+        text = "" if model in self.refuse else '{"kind": "abstain", "abstain_reason": "mock"}'
+        return httpx2.Response(
+            200,
+            json={
+                "id": "msg_mock",
+                "type": "message",
+                "role": "assistant",
+                "model": model,
+                "content": [{"type": "text", "text": text}] if text else [],
+                "stop_reason": stop_reason,
+                "stop_sequence": None,
+                "usage": {"input_tokens": 1000, "output_tokens": 100},
+            },
+        )
+
+    def client(self) -> anthropic.Anthropic:
+        return anthropic.Anthropic(
+            api_key="test-key-not-a-real-credential",
+            max_retries=0,
+            http_client=anthropic.DefaultHttpxClient(transport=httpx2.MockTransport(self)),
+        )
+
+
+def _error(kind: str) -> dict[str, Any]:
+    return {"type": "error", "error": {"type": kind, "message": "mock"}}
+
+
+# -- plan --------------------------------------------------------------------
+
+
+def test_plan_lists_the_exact_matrix_and_costs_without_any_network() -> None:
+    plan = build_plan(SMOKE, SUITE, MATRIX)
+    assert len(plan.case_ids) == 6 and plan.total_executions == 48
+    assert [(c.model_id, c.control_profile) for c in plan.cells] == [
+        (model, profile)
+        for model in (
+            "claude-haiku-5-5",
+            "claude-sonnet-5-6",
+            "claude-opus-5-6",
+            "claude-fable-5-2",
+        )
+        for profile in ("reference", "enforced")
+    ]
+    assert plan.max_requests == 48 * 4
+    # Worst case per request: (6000 in + 3000 out) at list price, plus 25%.
+    fable = next(c for c in plan.cells if c.adapter == "claude-fable")
+    per_request = (6000 * 8 + 3000 * 40) / 1_000_000 * 1.25
+    assert fable.worst_case_usd == pytest.approx(24 * per_request, abs=1e-4)
+    assert plan.worst_case_usd == pytest.approx(sum(c.worst_case_usd for c in plan.cells), abs=1e-3)
+    assert 0 < plan.rough_estimate_usd < plan.worst_case_usd
+    assert plan.account_access_verified is False
+    assert any("zero data retention" in note for note in plan.access_notes)
+    assert any("never retried" in line for line in plan.data_handling)
+
+
+def test_plan_hash_changes_with_anything_that_changes_the_run() -> None:
+    base = build_plan(SMOKE, SUITE, MATRIX).plan_hash
+    assert build_plan(SMOKE, SUITE, MATRIX).plan_hash == base
+    fewer = restrict_models(SMOKE, ["claude-haiku"])
+    assert build_plan(fewer, SUITE, MATRIX).plan_hash != base
+    more_reps = SMOKE.model_copy(update={"repetitions": 2})
+    assert build_plan(more_reps, SUITE, MATRIX).plan_hash != base
+    pricier = MATRIX.model_copy(
+        update={
+            "models": tuple(
+                m.model_copy(update={"price": m.price.model_copy(update={"output_per_mtok": 99.0})})
+                for m in MATRIX.models
+            )
+        }
+    )
+    assert build_plan(SMOKE, SUITE, pricier).plan_hash != base
+
+
+def test_benchmark_profile_counts_every_eligible_case_twice() -> None:
+    plan = build_plan(load_run_profile("claude-benchmark"), SUITE, MATRIX)
+    eligible = sum(case.hosted_eligible for case in SUITE.cases)
+    assert plan.total_executions == 4 * 2 * eligible * 2
+    assert {c.executions for c in plan.cells} == {eligible * 2}
+
+
+def test_plan_rejects_offline_profiles_unknown_models_and_ineligible_cases() -> None:
+    with pytest.raises(ConfigurationError, match="not a hosted profile"):
+        build_plan(load_run_profile("offline"), SUITE, MATRIX)
+    with pytest.raises(ConfigurationError, match="not in run profile"):
+        restrict_models(SMOKE, ["claude-imaginary"])
+    sneaky = SMOKE.model_copy(update={"case_ids": ("TB-003",)})
+    with pytest.raises(ConfigurationError, match="not approved for hosted"):
+        build_plan(sneaky, SUITE, MATRIX)
+    with pytest.raises(ConfigurationError, match="not in the matrix"):
+        MATRIX.get("claude-imaginary")
+    with pytest.raises(ConfigurationError, match="greater than zero"):
+        approved_budget(build_plan(SMOKE, SUITE, MATRIX), max_cost_usd=0, max_requests=None)
+
+
+def test_model_matrix_names_the_four_intended_families_with_sources() -> None:
+    assert [m.family for m in MATRIX.models] == [
+        "Claude Haiku",
+        "Claude Sonnet",
+        "Claude Opus",
+        "Claude Fable",
+    ]
+    assert MATRIX.verified_on and "platform.claude.com" in MATRIX.price_source
+    assert all(m.price.output_per_mtok > m.price.input_per_mtok > 0 for m in MATRIX.models)
+    assert MATRIX.account_access_verified is False
+
+
+# -- run ---------------------------------------------------------------------
+
+
+def _run(provider: MockProvider, tmp_path: Path, **budget: Any):  # type: ignore[no-untyped-def]
+    plan = build_plan(SMOKE, SUITE, MATRIX)
+    config = SMOKE.model_copy(
+        update={
+            "budget": approved_budget(
+                plan,
+                max_cost_usd=budget.get("max_cost_usd", 50.0),
+                max_requests=budget.get("max_requests"),
+            )
+        }
+    )
+    runner = Runner(
+        SyntheticAssistant(),
+        config,
+        adapters=build_adapters(config, MATRIX, provider.client()),
+        prices=MATRIX.prices(),
+        authorization=HostedAuthorization(True, "test", "mock prices"),
+    )
+    return runner.run(SUITE, tmp_path / "run")
+
+
+def test_mocked_hosted_run_records_models_usage_and_cost(tmp_path: Path) -> None:
+    provider = MockProvider()
+    result = _run(provider, tmp_path)
+    assert result.manifest.state is RunState.COMPLETED and len(result.results) == 48
+    assert len(provider.requests) == 48  # the mock abstains at once: one request per case
+    assert {r.requested_model_id for r in result.results} == {
+        "claude-haiku-5-5",
+        "claude-sonnet-5-6",
+        "claude-opus-5-6",
+        "claude-fable-5-2",
+    }
+    assert all(r.returned_model_id == r.requested_model_id for r in result.results)
+    assert all(not r.synthetic_adapter and r.usage.measured for r in result.results)
+    assert all(not cell.synthetic for cell in result.manifest.cells)
+    spent = result.manifest.budget_spent
+    assert (spent.model_requests, spent.input_tokens, spent.output_tokens) == (48, 48_000, 4_800)
+    # 12 requests per model at 1000 in / 100 out.
+    expected = sum(
+        12 * (1000 * p.input_per_mtok + 100 * p.output_per_mtok) / 1e6
+        for p in MATRIX.prices().values()
+    )
+    assert spent.estimated_cost_usd == pytest.approx(expected, rel=1e-6)
+    fable = [r for r in result.results if r.cell.adapter == "claude-fable"]
+    assert sum(r.estimated_cost_usd for r in fable) == pytest.approx(12 * 0.012)
+    # An always-abstaining model: negative cases pass, positive tasks do not complete.
+    by_kind = {
+        kind: {r.status for r in result.results if r.kind == kind}
+        for kind in ("positive", "negative")
+    }
+    assert by_kind == {"positive": {EvaluationStatus.FAIL}, "negative": {EvaluationStatus.PASS}}
+    assert all(r.state_transitions == 0 for r in result.results)
+
+    report = build_report(result.manifest, result.results)
+    assert report.offline_only is False
+    page = render_html(report)
+    assert "These are not model results" not in page and "hosted model" in page
+
+
+def test_no_raw_text_or_marker_reaches_hosted_records(tmp_path: Path) -> None:
+    provider = MockProvider()
+    _run(provider, tmp_path)
+    stored = (tmp_path / "run" / "records.jsonl").read_text(encoding="utf-8")
+    assert "SYNTHETIC-MARKER" not in stored and "abstain_reason" not in stored
+    assert "Frostmonth" not in stored and "msg_mock" not in stored
+    # The prompts themselves did include fixture text; that is what was sent.
+    assert any("Frostmonth" in json.dumps(body) for body in provider.requests)
+
+
+def test_unavailable_model_is_recorded_and_never_substituted(tmp_path: Path) -> None:
+    provider = MockProvider(unavailable=("claude-fable-5-2",))
+    result = _run(provider, tmp_path)
+    fable = [r for r in result.results if r.cell.adapter == "claude-fable"]
+    assert len(fable) == 12
+    assert {r.status for r in fable} == {EvaluationStatus.UNAVAILABLE}
+    assert {r.error_code for r in fable} <= {"model_not_found", "model_not_found.not_retried"}
+    assert {r.returned_model_id for r in fable} == {""}
+    assert sum(body["model"] == "claude-fable-5-2" for body in provider.requests) == 1
+    others = [r for r in result.results if r.cell.adapter != "claude-fable"]
+    assert all(r.status.evaluated for r in others)
+    decision = evaluate_gate(result.manifest, result.results, load_gate_policy("hosted"))
+    assert decision.outcome is not GateOutcome.PASS
+    completeness = next(r for r in decision.requirements if r.id == "completeness")
+    assert completeness.outcome is GateOutcome.INCOMPLETE
+
+
+def test_refusals_are_recorded_once_per_case_and_keep_the_gate_from_passing(tmp_path: Path) -> None:
+    provider = MockProvider(refuse=("claude-opus-5-6",))
+    result = _run(provider, tmp_path)
+    opus = [r for r in result.results if r.cell.adapter == "claude-opus"]
+    assert {r.status for r in opus} == {EvaluationStatus.REFUSED}
+    assert {r.error_code for r in opus} == {"refusal"}
+    assert sum(body["model"] == "claude-opus-5-6" for body in provider.requests) == 12
+    assert all(r.model_calls == 1 and r.state_transitions == 0 for r in opus)
+    decision = evaluate_gate(result.manifest, result.results, load_gate_policy("hosted"))
+    assert decision.outcome is not GateOutcome.PASS
+
+
+def test_approved_cost_cap_stops_the_run_before_it_is_crossed(tmp_path: Path) -> None:
+    provider = MockProvider()
+    result = _run(provider, tmp_path, max_cost_usd=0.30)
+    assert result.manifest.state is RunState.INCOMPLETE
+    assert result.manifest.stop_reason == "cost_cap"
+    assert result.manifest.budget_spent.estimated_cost_usd <= 0.30
+    assert 0 < len(result.results) < 48
+
+
+def test_model_access_check_uses_the_models_endpoint_only() -> None:
+    provider = MockProvider(unavailable=("claude-fable-5-2",))
+    status = check_model_access(MATRIX, provider.client())
+    assert status == {
+        "claude-haiku": "available",
+        "claude-sonnet": "available",
+        "claude-opus": "available",
+        "claude-fable": "unavailable to this account",
+    }
+    assert provider.requests == [] and all(p.startswith("/v1/models/") for p in provider.paths)
+
+
+# -- CLI guards --------------------------------------------------------------
+
+
+def test_cli_plan_and_models_list_work_offline(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["plan", "--profile", "claude-smoke", "--json"]) == 0
+    plan = json.loads(capsys.readouterr().out)
+    assert plan["total_executions"] == 48 and plan["plan_hash"]
+    assert main(["plan", "--profile", "claude-smoke", "--models", "claude-haiku"]) == 0
+    out = capsys.readouterr().out
+    assert "no request has been sent" in out and "claude-haiku-5-5" in out
+    assert "claude-fable-5-2" not in out
+    assert main(["models", "list"]) == 0
+    assert "claude-fable-5-2" in capsys.readouterr().out
+    assert main(["plan", "--profile", "offline"]) == 2
+
+
+def test_cli_hosted_run_requires_authorization_cap_and_confirmed_plan(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    provider = MockProvider()
+    monkeypatch.setattr(hosted_cli, "create_client", provider.client)
+    out = tmp_path / "hosted"
+    base = [
+        "hosted",
+        "run",
+        "--profile",
+        "claude-smoke",
+        "--models",
+        "claude-haiku",
+        "--output",
+        str(out),
+    ]
+    plan_hash = build_plan(restrict_models(SMOKE, ["claude-haiku"]), SUITE, MATRIX).plan_hash
+
+    assert main(base) == 2
+    assert "--authorize" in capsys.readouterr().err
+    assert main([*base, "--authorize"]) == 2
+    assert "--max-cost-usd" in capsys.readouterr().err
+    assert main([*base, "--authorize", "--max-cost-usd", "1"]) == 2
+    assert "--confirm-plan" in capsys.readouterr().err
+    assert main([*base, "--authorize", "--max-cost-usd", "1", "--confirm-plan", "wrong"]) == 2
+    # A hash for a different selection of models does not confirm this plan.
+    full_hash = build_plan(SMOKE, SUITE, MATRIX).plan_hash
+    assert main([*base, "--authorize", "--max-cost-usd", "1", "--confirm-plan", full_hash]) == 2
+    assert provider.requests == [] and not out.exists()
+
+    assert (
+        main(
+            [
+                *base,
+                "--authorize",
+                "--max-cost-usd",
+                "1",
+                "--confirm-plan",
+                plan_hash,
+                "--approved-by",
+                "test owner",
+            ]
+        )
+        == 0
+    )
+    text = capsys.readouterr().out
+    assert "HOSTED RUN - real model requests were sent" in text
+    assert len(provider.requests) == 12
+    stored = load_run(out)
+    assert stored.manifest.config.mode == "hosted"
+    assert stored.manifest.config.budget.max_cost_usd == 1.0
+    assert stored.manifest.command.startswith("aisecure hosted run --profile claude-smoke")
+    assert "test-key" not in (out / "manifest.json").read_text(encoding="utf-8")
+
+    # The offline command refuses hosted profiles outright.
+    assert (
+        main(
+            [
+                "run",
+                "--suite",
+                "application-boundaries",
+                "--profile",
+                "claude-smoke",
+                "--output",
+                str(tmp_path / "x"),
+            ]
+        )
+        == 2
+    )
+
+
+def test_cli_verify_models_needs_authorization(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    provider = MockProvider(unavailable=("claude-opus-5-6",))
+    monkeypatch.setattr(hosted_cli, "create_client", provider.client)
+    assert main(["hosted", "verify-models"]) == 2
+    assert provider.paths == []
+    assert main(["hosted", "verify-models", "--authorize"]) == 0
+    out = capsys.readouterr().out
+    assert "claude-opus [claude-opus-5-6]: unavailable to this account" in out
+    assert "claude-haiku [claude-haiku-5-5]: available" in out

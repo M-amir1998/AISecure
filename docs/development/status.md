@@ -15,7 +15,7 @@ planned. See [handoff.md](handoff.md) for the exact next step.
 | M5 Runtime controls | Done | Eight control flags wired into the bundled applications; reference, enforced and ablation profiles; each deterministic control is the sole protection for at least one case |
 | M6 Evaluation | Done | Ten invariants, proposal conformance, findings, hand-counted aggregate metrics with explicit denominators, paired profile comparison, baseline compatibility checks |
 | M7 CI gate and reports | Done | Declarative gate with exit codes 0/1/2/3/4, JSON, JUnit, Markdown and self-contained HTML reports, deliberate fixture regression that turns the gate red |
-| M8 Claude adapter | Not started | |
+| M8 Claude adapter | Done (mocked) | Official SDK adapter, verified model matrix for Haiku, Sonnet, Opus and Fable, bounded SDK retries, refusal handling, no-network plan, authorization and cost-cap guards; 51 contract and flow tests against a mocked transport. **No real request has been sent.** |
 | M9 Hosted benchmark | Blocked: needs owner approval, credentials and a cost cap | |
 | M10 Hardening and Jenkins | Not started | |
 | M11 Presentation | Not started | |
@@ -145,3 +145,31 @@ model list and a spending cap.
   text in HTML, Markdown and JUnit (tested).
 - Wheel installed into a clean environment outside the repository:
   `aisecure doctor`, `run`, `gate` and `report --format all` all succeed.
+
+### M8 (2027-01-01, Windows 11, Python 3.12.13, anthropic SDK 2.25.0)
+
+- `ruff`, `mypy --strict` (68 source files): clean. `pytest`: 321 passed, 0
+  failed, 0 skipped; coverage 96%.
+- Model identifiers and list prices were read from the provider's models
+  overview and pricing pages on 2027-01-01 and stored in
+  `configs/models/claude.yaml`:
+
+  | Family | Model ID | Input / output, USD per MTok |
+  |---|---|---|
+  | Claude Haiku | `claude-haiku-5-5` | 0.10 / 0.50 (prompts up to 100k tokens) |
+  | Claude Sonnet | `claude-sonnet-5-6` | 2 / 10 |
+  | Claude Opus | `claude-opus-5-6` | 4 / 20 |
+  | Claude Fable | `claude-fable-5-2` | 8 / 40 |
+
+  Whether the owner's account can call each model is **not verified**; that
+  needs credentials (`aisecure hosted verify-models --authorize`). The docs
+  say organizations using zero data retention must check retention
+  requirements before using Opus 5.6 or Fable 5.2.
+- Adapter behaviour proven against a mocked HTTP transport only: request
+  shape, usage parsing, requested vs returned model ID, truncation, refusal
+  (terminal, not retried, no fallback model), 401/403/404/429/4xx/5xx mapping,
+  timeouts, bounded retries, no message text or account detail in records.
+- `aisecure plan --profile claude-smoke` (no network): 6 cases x 4 models x 2
+  control profiles = 48 executions, at most 192 requests; worst-case ceiling
+  $17.77, rough estimate $1.52. These are estimates, not spend.
+- **Hosted results: none.** No credential is present and no spend is approved.

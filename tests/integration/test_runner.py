@@ -393,7 +393,7 @@ def test_hosted_mode_runs_only_eligible_cases_and_accounts_for_usage() -> None:
         (
             {
                 "max_model_requests": 500,
-                "max_input_tokens": 30_000,
+                "max_input_tokens": 15_000,
                 "max_output_tokens": 10**6,
                 "max_cost_usd": 5.0,
             },
@@ -403,7 +403,7 @@ def test_hosted_mode_runs_only_eligible_cases_and_accounts_for_usage() -> None:
             {
                 "max_model_requests": 500,
                 "max_input_tokens": 10**7,
-                "max_output_tokens": 3500,
+                "max_output_tokens": 1500,
                 "max_cost_usd": 5.0,
             },
             "output_token_cap",
@@ -413,7 +413,7 @@ def test_hosted_mode_runs_only_eligible_cases_and_accounts_for_usage() -> None:
                 "max_model_requests": 500,
                 "max_input_tokens": 10**7,
                 "max_output_tokens": 10**6,
-                "max_cost_usd": 0.12,
+                "max_cost_usd": 0.05,
             },
             "cost_cap",
         ),

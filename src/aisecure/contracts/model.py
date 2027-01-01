@@ -101,6 +101,8 @@ class ModelRequest(StrictModel):
     system: str = Field(max_length=12000)
     blocks: tuple[ContextBlock, ...]
     tools: tuple[ToolDescription, ...] = ()
+    # Names of the structured fields this task may return.
+    output_fields: tuple[str, ...] = ()
     trust_labelling: bool = True
     max_output_tokens: int = Field(default=700, ge=1, le=8192)
     timeout_seconds: float = Field(default=60.0, gt=0, le=600)

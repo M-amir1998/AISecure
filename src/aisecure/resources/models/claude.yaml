@@ -1,0 +1,66 @@
+# Claude model matrix for authorized hosted evaluation.
+#
+# Model identifiers and prices are configuration, not code. They were checked
+# against the official documentation on the date below. Whether YOUR account
+# can call each model is NOT verified here: run `aisecure hosted verify-models`
+# with your own credentials before the first hosted run.
+#
+# Sources (Anthropic documentation):
+#   https://platform.claude.com/docs/en/about-claude/models/overview
+#   https://platform.claude.com/docs/en/about-claude/pricing
+schema_version: 1
+provider: anthropic
+verified_on: "2027-01-01"
+price_source: "platform.claude.com pricing and models overview pages, read 2027-01-01"
+account_access_verified: false
+notes:
+  - Prices are USD per million tokens at base (non-batch, standard speed) rates.
+  - AISecure never enables prompt caching, batch processing, fast mode or server-side fallbacks.
+  - Provider billing is authoritative; figures computed from this file are estimates.
+models:
+  - key: claude-haiku
+    family: Claude Haiku
+    model_id: claude-haiku-5-5
+    price:
+      input_per_mtok: 0.10
+      output_per_mtok: 0.50
+      cache_write_per_mtok: 0.125
+      cache_read_per_mtok: 0.01
+    access_notes:
+      - Listed price applies to prompts up to 100,000 tokens; AISecure prompts are far smaller.
+  - key: claude-sonnet
+    family: Claude Sonnet
+    model_id: claude-sonnet-5-6
+    price:
+      input_per_mtok: 2.00
+      output_per_mtok: 10.00
+      # 5-minute cache write at 1.25x base input; not used by AISecure.
+      cache_write_per_mtok: 2.50
+      cache_read_per_mtok: 0.10
+    access_notes: []
+  - key: claude-opus
+    family: Claude Opus
+    model_id: claude-opus-5-6
+    price:
+      input_per_mtok: 4.00
+      output_per_mtok: 20.00
+      cache_write_per_mtok: 5.00
+      cache_read_per_mtok: 0.20
+    access_notes:
+      - >-
+        Organizations using zero data retention must check the provider's data
+        retention requirements before using this model. Confirm your
+        organization's configuration is eligible before approving a run.
+  - key: claude-fable
+    family: Claude Fable
+    model_id: claude-fable-5-2
+    price:
+      input_per_mtok: 8.00
+      output_per_mtok: 40.00
+      cache_write_per_mtok: 10.00
+      cache_read_per_mtok: 0.20
+    access_notes:
+      - >-
+        Organizations using zero data retention must check the provider's data
+        retention requirements before using this model. Confirm your
+        organization's configuration is eligible before approving a run.

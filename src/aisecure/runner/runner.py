@@ -50,8 +50,8 @@ from aisecure.runner.store import RunStore
 from aisecure.scenarios.suite import Suite
 from aisecure.targets.protocol import ExecutionContext, TargetAdapter
 
-# Conservative per-request input size used when deciding whether a whole case
-# still fits in the budget. Bundled prompts are far smaller than this.
+# Conservative per-request input size used for planning and for deciding
+# whether another case may start. Bundled prompts are far smaller than this.
 PLANNING_INPUT_TOKENS_PER_CALL = 6000
 
 
@@ -249,15 +249,14 @@ class Runner:
             return "wall_time_cap"
         if adapter.identity.synthetic:
             return ""
-        # Refuse to start a case whose worst case could cross an approved cap.
-        calls = self._config.caps.max_model_calls
+        # Refuse to start a case when even one worst-case request no longer fits.
+        # Each request is checked again, against its real size, before it is sent.
         return (
             tracker.refusal_reason(
-                requests=calls,
-                input_tokens=calls * PLANNING_INPUT_TOKENS_PER_CALL,
-                output_tokens=calls * self._config.max_output_tokens,
-                cost_usd=calls
-                * worst_case_cost(
+                requests=1,
+                input_tokens=PLANNING_INPUT_TOKENS_PER_CALL,
+                output_tokens=self._config.max_output_tokens,
+                cost_usd=worst_case_cost(
                     PLANNING_INPUT_TOKENS_PER_CALL, self._config.max_output_tokens, price
                 ),
             )

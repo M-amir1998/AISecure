@@ -18,7 +18,7 @@ CONFIGS = REPO / "configs"
 pytestmark = pytest.mark.skipif(not CONFIGS.is_dir(), reason="runs from a source checkout only")
 
 
-@pytest.mark.parametrize("kind", ["gates", "profiles"])
+@pytest.mark.parametrize("kind", ["gates", "profiles", "models"])
 def test_config_copies_match_packaged_resources(kind: str) -> None:
     packaged = resources.files("aisecure.resources").joinpath(kind)
     names = sorted(entry.name for entry in packaged.iterdir() if entry.name.endswith(".yaml"))

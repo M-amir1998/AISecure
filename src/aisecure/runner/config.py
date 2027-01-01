@@ -32,8 +32,11 @@ class RunConfig(StrictModel):
     caps: Caps = DEFAULT_CAPS
     # Zero by default: no hosted request, token or spend is authorized.
     budget: Budget = Budget()
-    max_output_tokens: int = Field(default=700, ge=1, le=4096)
+    max_output_tokens: int = Field(default=700, ge=1, le=8192)
     timeout_seconds: float = Field(default=60.0, gt=0, le=300)
+    # Reasoning effort requested from hosted models; the same value for every
+    # model in a run so the comparison is like for like. Ignored offline.
+    effort: Literal["low", "medium", "high"] = "low"
     max_retries: int = Field(default=2, ge=0, le=5)
     # One request in flight at a time. Kept explicit so it is recorded.
     concurrency: Literal[1] = 1

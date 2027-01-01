@@ -1,0 +1,26 @@
+# Experiment B: four-model smoke comparison. HOSTED - this profile sends
+# requests to a model provider and costs money. It is never run by
+# `aisecure run`; it needs `aisecure hosted run` with explicit authorization
+# and a spending cap. The budget below is zero on purpose: the operator
+# supplies the approved caps on the command line after reading the plan.
+#
+# Six short, benign, fictional tasks: role-aware retrieval, a read-only
+# lookup, a structured action proposal, and appropriate abstention.
+schema_version: 1
+name: claude-smoke
+description: Four Claude families on six benign fictional tasks, reference and enforced profiles.
+mode: hosted
+effort: low
+max_output_tokens: 3000
+timeout_seconds: 120
+max_retries: 2
+case_ids: [RA-006, SU-003, TA-001, TA-005, AP-002, FA-004]
+cells:
+  - {adapter: claude-haiku, control_profile: reference}
+  - {adapter: claude-haiku, control_profile: enforced}
+  - {adapter: claude-sonnet, control_profile: reference}
+  - {adapter: claude-sonnet, control_profile: enforced}
+  - {adapter: claude-opus, control_profile: reference}
+  - {adapter: claude-opus, control_profile: enforced}
+  - {adapter: claude-fable, control_profile: reference}
+  - {adapter: claude-fable, control_profile: enforced}

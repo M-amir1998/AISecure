@@ -15,6 +15,7 @@ from pathlib import Path
 import click
 
 from aisecure._version import __version__
+from aisecure.cli.hosted import hosted, models, plan
 from aisecure.configuration.doctor import run_doctor
 from aisecure.configuration.loading import dump_json
 from aisecure.configuration.profiles import builtin_run_profiles, load_run_profile, resolve_suite
@@ -277,6 +278,11 @@ def profiles_list() -> None:
         click.echo(f"{config.name} [{config.mode}]: {config.description}")
         for cell in config.cells:
             click.echo(f"  {cell.adapter} / {cell.control_profile}")
+
+
+cli.add_command(plan)
+cli.add_command(models)
+cli.add_command(hosted)
 
 
 def main(argv: list[str] | None = None) -> int:
