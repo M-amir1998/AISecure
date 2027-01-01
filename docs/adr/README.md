@@ -4,7 +4,7 @@ Each record states one decision, why it was taken and what it costs.
 
 | ADR | Decision |
 |---|---|
-| [0001](0001-packaging-and-naming.md) | Packaging layout, dependencies and the open question of the distribution name |
+| [0001](0001-packaging-and-naming.md) | Packaging layout, dependencies and the decision to keep the name `aisecure` |
 | [0002](0002-scope-and-responsible-use.md) | What the tool will and will not do |
 | [0003](0003-deterministic-evaluation.md) | Verdicts come from scenario facts, never from controls or models |
 | [0004](0004-control-and-runner-separation.md) | Controls are a library; the runner is a client of it |

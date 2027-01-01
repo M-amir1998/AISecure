@@ -10,6 +10,10 @@ neither run nor linted by a controller. What has been verified is the
 Python 3.11. Linux has not been verified. The recorded results are in
 [../development/status.md](../development/status.md).
 
+The project owner has accepted these local equivalents as the project's CI
+evidence, so no controller run is planned. That is a decision about what
+evidence is enough, not a claim that the pipeline ran.
+
 Treat the `Jenkinsfile` as reviewed but untested until you have run it on
 your own controller. GitHub Actions is not used by this project.
 

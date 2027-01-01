@@ -21,7 +21,7 @@ uv pip install -c constraints/dev.txt -e ".[dev]"
 ## Next step
 
 All offline work is complete. What remains needs an owner decision (see the
-list at the end). To re-verify the whole repository:
+lists at the end). To re-verify the whole repository:
 
 ```bash
 python scripts/ci.py all
@@ -52,14 +52,22 @@ Checks to run before committing:
 ruff format --check src tests && ruff check src tests && mypy && pytest -q
 ```
 
+## Owner decisions made (2027-01-01)
+
+- **CI evidence.** The local equivalents (`python scripts/ci.py all`) are
+  accepted as the CI evidence. Do not install or start a Jenkins controller.
+  The `Jenkinsfile` stays in the repository, still never executed by a
+  controller; say so wherever CI results are reported.
+- **Name.** The project, distribution and import name stay `aisecure`.
+- **Tag.** Do not tag yet. No `v0.1.0` tag exists; create one only on a new,
+  explicit instruction.
+
 ## Open owner decisions
 
 1. **Hosted evaluation (M9).** Approve API access, the model list and a
    spending cap, then follow the commands above. Confirm your organization's
    data retention configuration is eligible for Claude Opus 5.6 and Claude
    Fable 5.2 before including them.
-2. **Jenkins.** Approve installing or running a Jenkins controller, or accept
-   the local equivalents as the CI evidence.
-3. **Name and publication.** Decide the distribution name (see ADR 0001),
-   then whether to tag `v0.1.0` and publish. See `docs/guides/releasing.md`.
-4. **Linux verification**, when an executor is available.
+2. **Tag and publication.** When to tag `v0.1.0`, and whether to publish to
+   PyPI at all. Neither is approved. See `docs/guides/releasing.md`.
+3. **Linux verification**, when an executor is available.

@@ -60,8 +60,9 @@ Consequences:
 ### CI
 
 Jenkins is not available on this machine. Installing or starting a controller
-is a machine-wide change (service, listening port) and needs owner approval.
-Until then the repository ships a `Jenkinsfile` plus a local script that runs
+is a machine-wide change (service, listening port). On 2027-01-01 the owner
+accepted the local equivalents as the CI evidence, so no controller is
+installed. The repository ships a `Jenkinsfile` plus a local script that runs
 the same stage commands, and results are reported as **local equivalents, not a
 Jenkins run**. No GitHub Actions workflow is created.
 
@@ -76,11 +77,13 @@ model list and a spending cap.
 
 - `aisecure`, `aisecure-toolkit` and `ai-secure` are all unregistered on PyPI
   as of 2027-01-01 (HTTP 404 from the JSON API). Nothing has been registered.
-- Branding overlap exists and needs an owner decision before any publication:
-  a university research lab publishes under the GitHub organisation
-  "AI Secure" (`AI-secure`), an unrelated open-source project is also called
-  AISecure and uses the Python import name `aisecure`, and a commercial
-  product uses the name AiSecure. Details go in the packaging ADR.
+- Branding overlap exists: a university research lab publishes under the
+  GitHub organisation "AI Secure" (`AI-secure`), an unrelated open-source
+  project is also called AISecure and uses the Python import name `aisecure`,
+  and a commercial product uses the name AiSecure. Details are in the
+  packaging ADR.
+- **Decided 2027-01-01:** the owner keeps the name `aisecure`. This does not
+  approve registering it; nothing is registered, tagged or published.
 
 ## Verified results
 
@@ -278,10 +281,11 @@ scenario's own authorization sets, not against the policy engine.
 Not done, and why:
 
 - **Hosted results (M9):** no credentials, no approved spend. Not run.
-- **Jenkins run:** Jenkins is not installed; installing it needs approval.
+- **Jenkins run:** Jenkins is not installed. The owner accepted the local
+  equivalents instead (2027-01-01), so no controller run is planned.
 - **Linux:** no Linux executor was available.
-- **PyPI / tag:** publication and tagging need the owner's decision,
-  including the distribution name.
+- **PyPI / tag:** the owner decided not to tag yet (2027-01-01). Publication
+  is not approved.
 
 ### M13 acceptance (2027-01-01)
 
@@ -308,7 +312,8 @@ Known gaps, stated plainly:
 - **No hosted results.** Experiments B and C have not been run. The adapter
   has only ever talked to a mocked transport.
 - **Jenkins:** the pipeline has never run on a controller; the `Jenkinsfile`
-  is unlinted by Jenkins.
+  is unlinted by Jenkins. The owner accepted the local equivalents as the CI
+  evidence, which does not change what was and was not executed.
 - **Linux:** untested.
 - **GitHub Mermaid rendering:** unconfirmed (see above).
 - **`PROVIDER_BLOCKED`** is defined and handled by the evaluator, gate and
@@ -321,4 +326,16 @@ Known gaps, stated plainly:
   form a strict order; `providers`/`runner` and `configuration`/`runner`
   import each other at package level (no module-level cycle).
 - **Retrieval** in the fixtures is keyword overlap, deliberately simple.
-- **Not published, not tagged.** The distribution name is undecided.
+- **Not published, not tagged.** The name stays `aisecure` (owner decision);
+  the owner chose not to tag yet.
+
+### Owner decisions (2027-01-01)
+
+| Question | Decision |
+|---|---|
+| CI evidence | Local equivalents accepted; no Jenkins controller is installed |
+| Name | Keep `aisecure` for the project, distribution and import package |
+| Tag `v0.1.0` | Not yet |
+| Publish to PyPI | Not approved |
+| Hosted evaluation (M9) | Still open: access, model list and spending cap |
+| Linux verification | Still open: no executor |

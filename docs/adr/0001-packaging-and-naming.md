@@ -2,8 +2,9 @@
 
 ## Status
 
-Accepted for packaging. **The distribution name is undecided and needs an
-owner decision before any publication.**
+Accepted. On 2027-01-01 the owner decided to **keep the name `aisecure`** for
+the project, the distribution and the import package, knowing about the
+overlap described below. Nothing is registered, tagged or published.
 
 ## Context
 
@@ -47,10 +48,11 @@ Name check performed on 2027-01-01:
 - Library users get compatible version ranges. Contributors and CI get exact
   pins from `constraints/dev.txt`.
 - License: MIT, as already chosen by the owner in the repository.
-- The distribution name stays `aisecure` in `pyproject.toml` for local builds.
-  No name is registered and nothing is published until the owner decides
-  between keeping the name, choosing a distinct distribution name (for
-  example `aisecure-toolkit`) or renaming the project.
+- The distribution name is `aisecure`, the same as the import name. The owner
+  chose this over a distinct distribution name (for example
+  `aisecure-toolkit`) and over renaming the project.
+- Keeping the name does not approve registering it. No name is registered, no
+  tag is created and nothing is published until the owner says so.
 
 ## Consequences
 
@@ -58,9 +60,12 @@ Name check performed on 2027-01-01:
   network access and no credentials.
 - The PyPI install command in any documentation is prospective until a
   release exists.
-- If the other project named AISecure publishes first under the same name,
-  this project must use a different distribution name; the import name
-  collision would remain and would need a rename to resolve fully.
+- The name is not reserved. If the other project named AISecure publishes
+  first under the same name, this project must use a different distribution
+  name; the import name collision would remain and would need a rename to
+  resolve fully. Check the index again immediately before any publication.
+- The README states that this project is not affiliated with the other users
+  of the name.
 - Keeping reports dependency-free means charts are simple inline SVG and CSS.
 
 ## Alternatives considered

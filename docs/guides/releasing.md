@@ -65,13 +65,14 @@ pip install aisecure                # works only after the project is published
 
 ## Before any publication: owner decisions
 
-1. **Name.** `aisecure`, `aisecure-toolkit` and `ai-secure` were unregistered
-   on PyPI on 2027-01-01, but the name overlaps with unrelated projects; see
-   [ADR 0001](../adr/0001-packaging-and-naming.md). Decide whether to publish
-   as `aisecure` or under a distinct distribution name (the import name can
-   stay `aisecure`). Nothing has been registered.
-2. **Tag and version.** Confirm the version, update `CHANGELOG.md`, and create
-   the tag.
+1. **Name: decided.** The owner keeps `aisecure` as the distribution and
+   import name (2027-01-01), knowing it overlaps with unrelated projects; see
+   [ADR 0001](../adr/0001-packaging-and-naming.md). The name was unregistered
+   on PyPI on that date and is not reserved: check again immediately before
+   publishing. Nothing has been registered.
+2. **Tag and version: not yet.** The owner decided not to tag yet
+   (2027-01-01). When that changes: confirm the version, update
+   `CHANGELOG.md`, and create the tag.
 3. **Approval to publish.** Publication is an outward-facing, hard-to-reverse
    action. It happens only on the owner's explicit instruction.
 

@@ -134,8 +134,9 @@ native tool calling.
   calls.
 - **Tests.** 434 tests pass with 96% line and branch coverage of the
   package. Coverage measures executed code, not the absence of defects.
-- **Distribution.** The package has not been published. The distribution
-  name is undecided because of name overlap with other projects; see
+- **Distribution.** The package has not been published or tagged. The name
+  `aisecure` is kept despite overlap with other projects, and it is not
+  reserved on any package index; see
   [ADR 0001](../adr/0001-packaging-and-naming.md).
 
 The current, dated record of what was verified is
