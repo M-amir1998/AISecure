@@ -132,7 +132,7 @@ native tool calling.
   controller. Jenkins is not installed on the development machine. Every
   stage was run locally through `scripts/ci.py`, which is what the pipeline
   calls.
-- **Tests.** 431 tests pass with 96% line and branch coverage of the
+- **Tests.** 434 tests pass with 96% line and branch coverage of the
   package. Coverage measures executed code, not the absence of defects.
 - **Distribution.** The package has not been published. The distribution
   name is undecided because of name overlap with other projects; see

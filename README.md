@@ -327,7 +327,7 @@ $env:AISECURE_FUZZ_EXAMPLES = "6000"; pytest tests/property      # PowerShell
 AISECURE_FUZZ_EXAMPLES=6000 pytest tests/property                # bash
 ```
 
-Verified on 2027-01-01 (Windows 11): 431 tests passing on Python 3.11 and
+Verified on 2027-01-01 (Windows 11): 434 tests passing on Python 3.11 and
 3.12, 96% line and branch coverage, `ruff` and `mypy --strict` clean, wheel and
 sdist built and installed into a clean environment outside the repository,
 secret scan and `pip-audit` clean. Details, including what is *not* verified,

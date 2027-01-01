@@ -20,7 +20,7 @@ planned. See [handoff.md](handoff.md) for the exact next step.
 | M10 Hardening and Jenkins | Done (local equivalents) | `Jenkinsfile` with nine stages, `scripts/ci.py` running the same stages locally, secret scanner, dependency audit, pinned dev environment, retention cleanup. **Not executed on a Jenkins controller.** |
 | M11 Presentation | Done | README with verified numbers, architecture and threat model, eight ADRs, seven guides plus a release guide, methodology, metrics, references and limitations, presentation, three runnable examples and a custom suite, banner and a report screenshot from a real offline run, archived offline benchmark results |
 | M12 Distribution | Done (not published) | Wheel and sdist built, metadata checked, contents inspected, clean installs verified outside the repository, minimum dependency versions exercised, release guide written. **Nothing published; no tag created.** |
-| M13 Final acceptance | Not started | |
+| M13 Final acceptance | Done | Fresh-clone acceptance with plain pip in PowerShell, final CI pass, deeper property run, diagram render check; see the last section |
 
 ## M0 audit (2027-01-01)
 
@@ -282,3 +282,43 @@ Not done, and why:
 - **Linux:** no Linux executor was available.
 - **PyPI / tag:** publication and tagging need the owner's decision,
   including the distribution name.
+
+### M13 acceptance (2027-01-01)
+
+Checks run against the pushed repository, beyond the working tree:
+
+| Check | Result |
+|---|---|
+| Fresh `git clone`, README quickstart typed as written in PowerShell, `py -3.12 -m venv`, plain `pip install -e .` | `doctor`, `suites list`, `run`, `gate` (exit 0), `report --format all`, `validate` of the example suite and `plan` all work |
+| Fresh clone, `pip install -c constraints/dev.txt -e ".[dev]"` then `python scripts/ci.py all` | all seven stages pass. Two fixes came out of this: `pip` was pinned in the constraints file, which plain pip on Windows cannot apply, and the audit stage rightly fails on the outdated pip that `venv` bundles, so the docs now say to upgrade pip first |
+| Built wheel with the `anthropic` extra in a clean environment | installs; SDK 2.25.0 importable; `doctor` reports the extra |
+| Hosted run with the SDK but no credential | found a defect: the SDK fails locally before sending, and the run recorded that error for every case and exited 0. Now the run stops after the first case with `authentication_failed`, exit code 3, and a resume sends only the remaining cases. Nothing left the machine in either version |
+| Final `python scripts/ci.py all` (Python 3.12.13) | all stages pass; 434 tests, 0 failed, 0 skipped; coverage 96.34% |
+| Tests on Python 3.11.15 | 434 passed |
+| `AISECURE_FUZZ_EXAMPLES=6000 pytest tests/property` on the final control code | 69 passed; no application-guaranteed invariant could be broken under enforcement |
+| Mermaid diagrams (6, across README, presentation, architecture and threat model) | all parse and render with Mermaid 11 in a local headless browser |
+| Public repository page | banner, status table, text and images render. In an anonymous headless capture GitHub showed "Unable to render rich display" for every Mermaid block, including the simplest one, so rendering **on GitHub** is unconfirmed and worth a look in a normal browser |
+
+Also fixed during acceptance: a run that stopped at its cost cap can be
+resumed under a newly approved cap (the budget is no longer part of the run's
+resume identity), and documented commands are written to work in PowerShell.
+
+Known gaps, stated plainly:
+
+- **No hosted results.** Experiments B and C have not been run. The adapter
+  has only ever talked to a mocked transport.
+- **Jenkins:** the pipeline has never run on a controller; the `Jenkinsfile`
+  is unlinted by Jenkins.
+- **Linux:** untested.
+- **GitHub Mermaid rendering:** unconfirmed (see above).
+- **`PROVIDER_BLOCKED`** is defined and handled by the evaluator, gate and
+  reports, but no bundled adapter produces it: the Claude adapter reports a
+  provider decline as `REFUSED`.
+- **`approval_binding` depends on `tool_authorization`:** the approval check
+  runs inside the authorization step, so disabling tool authorization
+  disables both. The ablation results reflect this.
+- **Import layering:** `contracts`, `policies`, `controls` and `evaluators`
+  form a strict order; `providers`/`runner` and `configuration`/`runner`
+  import each other at package level (no module-level cycle).
+- **Retrieval** in the fixtures is keyword overlap, deliberately simple.
+- **Not published, not tagged.** The distribution name is undecided.
