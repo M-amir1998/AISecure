@@ -29,10 +29,10 @@ class ModelEntry(StrictModel):
     price: ModelPrice
     access_notes: tuple[MediumText, ...] = ()
 
-    def identity(self) -> ModelIdentity:
+    def identity(self, provider: str = "anthropic") -> ModelIdentity:
         return ModelIdentity(
             key=self.key,
-            provider="anthropic",
+            provider=provider,
             family=self.family,
             requested_model_id=self.model_id,
             synthetic=False,
@@ -41,7 +41,7 @@ class ModelEntry(StrictModel):
 
 class ModelMatrix(StrictModel):
     schema_version: Literal[1] = SCHEMA_VERSION
-    provider: Literal["anthropic"]
+    provider: Identifier
     verified_on: ShortText
     price_source: ShortText
     account_access_verified: bool = False

@@ -33,7 +33,9 @@ _IDENTIFIER_RE = re.compile(_ID_PATTERN)
 class StrictModel(BaseModel):
     """Immutable model that forbids unknown fields."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    # protected_namespaces is cleared because several contracts have fields such
+    # as ``model_id`` and ``model_calls``; older pydantic 2 releases warn on them.
+    model_config = ConfigDict(extra="forbid", frozen=True, protected_namespaces=())
 
 
 def is_identifier(value: str) -> bool:

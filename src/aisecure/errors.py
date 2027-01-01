@@ -41,12 +41,6 @@ class OptionalDependencyError(ConfigurationError):
     """A feature needs an optional extra that is not installed."""
 
 
-class BudgetExceededError(AISecureError):
-    """Continuing would cross an approved request, token, time or cost cap."""
-
-    exit_code = EXIT_INCOMPLETE
-
-
 class RunStateError(AISecureError):
     """Stored run records do not match the manifest they are resumed against."""
 

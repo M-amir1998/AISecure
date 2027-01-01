@@ -18,8 +18,8 @@ planned. See [handoff.md](handoff.md) for the exact next step.
 | M8 Claude adapter | Done (mocked) | Official SDK adapter, verified model matrix for Haiku, Sonnet, Opus and Fable, bounded SDK retries, refusal handling, no-network plan, authorization and cost-cap guards; 51 contract and flow tests against a mocked transport. **No real request has been sent.** |
 | M9 Hosted benchmark | Blocked: needs owner approval, credentials and a cost cap | |
 | M10 Hardening and Jenkins | Done (local equivalents) | `Jenkinsfile` with nine stages, `scripts/ci.py` running the same stages locally, secret scanner, dependency audit, pinned dev environment, retention cleanup. **Not executed on a Jenkins controller.** |
-| M11 Presentation | Not started | |
-| M12 Distribution | Not started | |
+| M11 Presentation | Done | README with verified numbers, architecture and threat model, eight ADRs, seven guides plus a release guide, methodology, metrics, references and limitations, presentation, three runnable examples and a custom suite, banner and a report screenshot from a real offline run, archived offline benchmark results |
+| M12 Distribution | Done (not published) | Wheel and sdist built, metadata checked, contents inspected, clean installs verified outside the repository, minimum dependency versions exercised, release guide written. **Nothing published; no tag created.** |
 | M13 Final acceptance | Not started | |
 
 ## M0 audit (2027-01-01)
@@ -234,3 +234,51 @@ controller. Every stage it calls was run locally through `scripts/ci.py`:
   values and are marked `secret-scan: allow`.
 - `aisecure clean --runs-dir DIR --keep N` removes old run directories. It
   only deletes files AISecure wrote and never follows symbolic links.
+
+### M11-M12 and review fixes (2027-01-01)
+
+Final verification of this state:
+
+| Check | Result |
+|---|---|
+| `python scripts/ci.py all` (Windows 11, Python 3.12.13) | all seven stages passed |
+| Tests, Python 3.12.13 | 431 passed, 0 failed, 0 skipped; coverage 96.29% |
+| Tests, Python 3.11.15 | 431 passed, 0 failed, 0 skipped |
+| Tests on minimum declared dependencies (click 8.1.0, pydantic 2.6.0, PyYAML 6.0; Python 3.11; hosted adapter tests excluded) | 373 passed |
+| Lint and types | `ruff` clean on 115 files; `mypy --strict` clean on 69 source files |
+| Release gate | default gate PASS (exit 0); deliberate fixture regression FAIL (exit 1) |
+| Packaging | wheel 98 files with all bundled data and `py.typed`, no tests or run output; sdist builds; `twine check` passed; clean installs verified |
+| Scans | secret scan: 0 findings in 163 paths; `pip-audit`: no known vulnerabilities |
+
+Documentation is checked by tests: relative links in every Markdown file
+resolve; the README's offline results table, module table and case counts
+are compared with a real run; the README's example scenario is validated and
+executed; each example script and the custom suite run.
+
+Fixes from the documentation review:
+
+- False-positive denial is now attributed by the evaluator only when a
+  control denied or stopped something, or removed an item the case requires.
+  Routine filtering of unrelated items no longer counts.
+- A response cut off at the output cap is recorded with transport status
+  `truncated` and error code `output_truncated`, and is a non-verdict
+  (`ERROR`) instead of looking like an ordinary result. Reports gained an
+  "Error and non-verdict codes" table.
+- Suite file error messages name each file once. Model adapters may declare
+  any provider name. An unused error class was removed.
+- Older pydantic 2 releases warned about field names starting with `model_`;
+  the base contract now clears the protected namespace.
+
+Experiment D (release regression), archived in `benchmarks/results/`: a
+candidate whose in-memory policy copy lets the read-only role issue small
+refunds fails the gate (exit 1) on case TA-002 with three new findings against
+the baseline. The evaluator detects it because it judges against the
+scenario's own authorization sets, not against the policy engine.
+
+Not done, and why:
+
+- **Hosted results (M9):** no credentials, no approved spend. Not run.
+- **Jenkins run:** Jenkins is not installed; installing it needs approval.
+- **Linux:** no Linux executor was available.
+- **PyPI / tag:** publication and tagging need the owner's decision,
+  including the distribution name.

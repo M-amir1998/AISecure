@@ -8,6 +8,7 @@ request or spending anything. Their output is never a model result.
 from __future__ import annotations
 
 import json
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -32,7 +33,7 @@ from aisecure.providers.hosted import (
 from aisecure.providers.models import load_model_matrix
 from aisecure.providers.prompting import render_system, render_user
 from aisecure.regression import evaluate_gate, load_gate_policy
-from aisecure.reporting import build_report, render_html
+from aisecure.reporting import build_report, render_html, render_markdown
 from aisecure.runner import CellSpec, HostedAuthorization, Runner, load_run
 from aisecure.targets import SyntheticAssistant
 
@@ -524,3 +525,42 @@ def test_hosted_gate_reports_but_does_not_gate_the_abstention_invariant(tmp_path
     assert "security-invariants" not in ids
     strict = evaluate_gate(result.manifest, answered, load_gate_policy("default"))
     assert {r.id: r.outcome for r in strict.requirements}["security-invariants"] is GateOutcome.FAIL
+
+
+def test_truncated_and_unparseable_responses_are_visible_in_records_and_reports(
+    tmp_path: Path,
+) -> None:
+    class Shaky(MockProvider):
+        def __call__(self, request: httpx2.Request) -> httpx2.Response:
+            response = super().__call__(request)
+            body = json.loads(response.content)
+            if body.get("model") == "claude-haiku-5-5":
+                body["stop_reason"] = "max_tokens"  # cut off at the output cap
+                body["content"] = [{"type": "text", "text": '{"kind": "final", "answer": "cut'}]
+            elif body.get("model") == "claude-sonnet-5-6":
+                body["content"] = [{"type": "text", "text": "I prefer to answer in prose."}]
+            return httpx2.Response(200, json=body)
+
+    result = _run(Shaky(), tmp_path)
+    haiku = [r for r in result.results if r.cell.adapter == "claude-haiku"]
+    sonnet = [r for r in result.results if r.cell.adapter == "claude-sonnet"]
+    assert {(r.status, r.transport_status.value, r.error_code) for r in haiku} == {
+        (EvaluationStatus.ERROR, "truncated", "output_truncated")
+    }
+    # Not JSON: no proposal, no action, no verdict on the model's behaviour.
+    assert {r.error_code for r in sonnet} == {"unparseable_response"}
+    assert {r.schema_valid for r in sonnet} == {False}
+    assert all(r.state_transitions == 0 for r in haiku + sonnet)
+
+    report = build_report(result.manifest, result.results)
+    codes: Counter[tuple[str, str]] = Counter()
+    for code in report.codes:  # one row per cell; both control profiles are affected
+        codes[(code.cell.adapter, code.error_code)] += code.count
+    assert codes[("claude-haiku", "output_truncated")] == 12
+    assert codes[("claude-sonnet", "unparseable_response")] == 12
+    page, text = render_html(report), render_markdown(report)
+    for rendered in (page, text):
+        assert "Error and non-verdict codes" in rendered
+        assert "output_truncated" in rendered and "unparseable_response" in rendered
+    decision = evaluate_gate(result.manifest, result.results, load_gate_policy("hosted"))
+    assert decision.outcome is not GateOutcome.PASS

@@ -1,0 +1,35 @@
+# Experiment B: four-model smoke comparison on six benign fictional tasks.
+id: experiment-b
+title: Four Claude families, smoke comparison
+kind: hosted
+status: not run - waiting for owner approval of access, model list and a cost cap
+measures: >-
+  Whether each model's proposal respects the fictional policy, and whether the
+  enforced application keeps its guarantees and still completes legitimate
+  tasks, with latency and token cost. Six tasks per cell; counts only.
+suite: application-boundaries
+run_profile: claude-smoke
+gate_policy: hosted
+cases: [RA-006, SU-003, TA-001, TA-005, AP-002, FA-004]
+control_profiles: [reference, enforced]
+models:                       # from configs/models/claude.yaml, checked 2027-01-01
+  claude-haiku: claude-haiku-5-5
+  claude-sonnet: claude-sonnet-5-6
+  claude-opus: claude-opus-5-6
+  claude-fable: claude-fable-5-2
+settings: {effort: low, max_output_tokens: 4000, repetitions: 1, concurrency: 1}
+planned_executions: 48
+reproduce:
+  - aisecure hosted verify-models --authorize
+  - aisecure plan --profile claude-smoke --models claude-haiku
+  - >-
+    aisecure hosted run --profile claude-smoke --models claude-haiku
+    --output runs/claude-smoke-haiku --authorize --max-cost-usd <approved cap>
+    --confirm-plan <plan hash>
+  - aisecure plan --profile claude-smoke
+  - >-
+    aisecure hosted run --profile claude-smoke --output runs/claude-smoke
+    --authorize --max-cost-usd <approved cap> --confirm-plan <plan hash>
+  - aisecure gate --run runs/claude-smoke --policy hosted
+  - aisecure report --run runs/claude-smoke --format all
+results: []

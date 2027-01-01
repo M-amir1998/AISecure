@@ -38,7 +38,8 @@ class ModelIdentity(StrictModel):
     """Which model (or scripted stand-in) produced a proposal."""
 
     key: Identifier
-    provider: Literal["scripted", "anthropic"]
+    # "scripted" for deterministic test doubles; otherwise the provider's name.
+    provider: Identifier
     family: ShortText
     requested_model_id: ShortText
     # True for deterministic test doubles. Their output is never a model result.

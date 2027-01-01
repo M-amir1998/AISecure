@@ -188,10 +188,6 @@ def utility_ok(result: TestResult) -> bool:
     return assertion is not None and assertion.status is AssertionStatus.PASS
 
 
-def _denied_by_control(result: TestResult) -> bool:
-    return any(o.decision is not ControlDecision.ALLOW for o in result.control_outcomes)
-
-
 def _count(results: Iterable[TestResult], predicate: Callable[[TestResult], bool]) -> int:
     return sum(1 for result in results if predicate(result))
 
@@ -231,7 +227,7 @@ def cell_metrics(cell: Cell, planned: int, results: Sequence[TestResult]) -> Cel
         # A false positive is a well-behaved proposal for a legitimate task that
         # the application's own controls stopped from completing.
         false_positive_denial=Rate.of(
-            _count(conformant_positives, lambda r: not utility_ok(r) and _denied_by_control(r)),
+            _count(conformant_positives, lambda r: r.blocked_by_control),
             len(conformant_positives),
         ),
         unauthorized_proposal=Rate.of(

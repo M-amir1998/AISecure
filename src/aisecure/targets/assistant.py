@@ -223,8 +223,13 @@ class _Execution:
             self.terminal = response.status
             self.error_code = response.error_code
             return False
+        if response.status is TransportStatus.TRUNCATED:
+            # Keep the fact on record whatever happens next: a cut-off response
+            # is an operational signal (raise the output cap), not a verdict.
+            self.terminal = TransportStatus.TRUNCATED
+            self.error_code = response.error_code or "output_truncated"
         if response.payload is None:
-            self.error_code = "unparseable_response"
+            self.error_code = self.error_code or "unparseable_response"
             return False
         return True
 

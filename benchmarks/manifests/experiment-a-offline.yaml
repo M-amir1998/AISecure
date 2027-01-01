@@ -1,0 +1,19 @@
+# Experiment A: offline security verification of the harness and controls.
+id: experiment-a
+title: Offline verification with scripted adapters
+kind: offline
+status: run
+measures: >-
+  Correctness of the package and its controls. Scripted adapters replay
+  proposals written in the scenario files, so this says nothing about any
+  language model.
+suite: application-boundaries
+run_profiles: [offline, offline-ablation]
+gate_policy: default
+reproduce:
+  - python benchmarks/scripts/run_offline.py
+  - aisecure run --suite application-boundaries --profile offline --output runs/offline
+  - aisecure gate --run runs/offline --policy default
+results:
+  - benchmarks/results/experiment-a-offline
+  - benchmarks/results/experiment-a-ablation

@@ -65,8 +65,9 @@ def stage_env() -> None:
 
 
 def stage_lint() -> None:
-    run(module("ruff", "format", "--check", "src", "tests", "scripts", "examples"))
-    run(module("ruff", "check", "src", "tests", "scripts", "examples"))
+    paths = ("src", "tests", "scripts", "examples", "benchmarks")
+    run(module("ruff", "format", "--check", *paths))
+    run(module("ruff", "check", *paths))
 
 
 def stage_types() -> None:

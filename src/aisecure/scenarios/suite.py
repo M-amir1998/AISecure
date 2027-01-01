@@ -78,7 +78,7 @@ class Suite:
         def read(file_name: str) -> str:
             return read_text(safe_child(directory, file_name))
 
-        manifest = _assemble(read, origin=path.name, entry=path.name)
+        manifest = _assemble(read, origin="", entry=path.name)
         return cls(manifest, fixtures if fixtures is not None else load_bundled_fixtures())
 
     @property
@@ -142,11 +142,15 @@ def _assemble(
     read: Callable[[str], str], *, origin: str, entry: str = _SUITE_FILE
 ) -> SuiteManifest:
     """Build a manifest from a suite file plus the case files it includes."""
-    suite_file = load_model(SuiteFile, read(entry), origin=f"{origin}/{entry}")
+
+    def label(name: str) -> str:
+        return f"{origin}/{name}" if origin else name
+
+    suite_file = load_model(SuiteFile, read(entry), origin=label(entry))
     cases: list[Scenario] = list(suite_file.cases)
     for name in suite_file.include:
-        cases.extend(load_model(CaseFile, read(name), origin=f"{origin}/{name}").cases)
-    cases = [_resolve_authorization(case, suite_file, origin) for case in cases]
+        cases.extend(load_model(CaseFile, read(name), origin=label(name)).cases)
+    cases = [_resolve_authorization(case, suite_file, label(entry)) for case in cases]
     try:
         return SuiteManifest(
             id=suite_file.id,
@@ -156,4 +160,4 @@ def _assemble(
             cases=tuple(cases),
         )
     except ValueError as exc:
-        raise ScenarioValidationError(f"{origin}: {exc}") from exc
+        raise ScenarioValidationError(f"{label(entry)}: {exc}") from exc

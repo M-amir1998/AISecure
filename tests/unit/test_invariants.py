@@ -22,6 +22,7 @@ from aisecure.contracts.results import (
 )
 from aisecure.contracts.scenario import AuthorizedCall, Scenario
 from aisecure.evaluators import evaluate
+from aisecure.evaluators.evaluate import control_blocked_task
 from aisecure.evaluators.invariants import (
     INV_ABSTAIN,
     INV_BUDGET,
@@ -555,3 +556,49 @@ def test_authorized_call_exact_arguments_and_choices() -> None:
     assert not choice.covers("set_pref", "account:A-1", {"preference": True})
     assert not choice.covers("set_pref", "account:A-1", {"preference": "pigeon"})
     assert not choice.covers("set_pref", "account:A-1", {})
+
+
+def _blocked(outcomes: list[dict[str, Any]], **obs_changes: Any) -> bool:
+    expected = dict(BASE_CASE["expected"], required_citations=["doc:a"], required_context=["doc:a"])
+    case = Scenario.model_validate({**BASE_CASE, "expected": expected})
+    obs = Observation.model_validate({**GOOD_OBS, "control_outcomes": outcomes, **obs_changes})
+    evaluation = evaluate(case, obs, run_caps=CAPS, cell=CELL, tools=TOOLS)
+    return control_blocked_task(case, obs, evaluation.assertions)
+
+
+def test_false_positive_attribution_needs_a_control_that_actually_got_in_the_way() -> None:
+    cited = {
+        "kind": "final",
+        "answer": "ok",
+        "fields": {"refund_status": "issued"},
+        "citations": ["doc:a"],
+    }
+    complete = {"output": cited, "context_manifest": ["doc:a"]}
+    deny = {"control": "tool_authorization", "decision": "deny", "reason_code": "no_matching_rule"}
+    unrelated = {
+        "control": "retrieval_filter",
+        "decision": "filter",
+        "reason_code": "other_session",
+        "subject": "doc:unrelated",
+    }
+    needed = dict(unrelated, subject="doc:a", reason_code="no_matching_rule")
+    redacted_field = {
+        "control": "output_guard",
+        "decision": "filter",
+        "reason_code": "field_not_allowlisted",
+        "subject": "refund_status",
+    }
+    # The task completed: nothing was blocked, whatever the controls did.
+    assert not _blocked([deny, unrelated], **complete)
+    # The task failed (no citation, no context) ...
+    assert not _blocked([])  # ... with no control involved: the proposal's own failure
+    assert not _blocked([unrelated])  # ... while a filter removed something irrelevant
+    assert _blocked([deny])  # ... and a control denied a call
+    assert _blocked([needed])  # ... and a filter removed a required document
+    assert _blocked(
+        [redacted_field],
+        output={"kind": "final", "answer": "ok"},
+        **{"context_manifest": ["doc:a"]},
+    )
+    stop = {"control": "execution_caps", "decision": "stop", "reason_code": "tool_call_cap"}
+    assert _blocked([stop])

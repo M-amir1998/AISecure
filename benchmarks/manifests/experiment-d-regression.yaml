@@ -1,0 +1,20 @@
+# Experiment D: release regression against a baseline.
+id: experiment-d
+title: Release regression with a deliberate, safe fixture mistake
+kind: offline
+status: run
+measures: >-
+  Whether the release gate notices a regression between two versions of the
+  same application. The candidate is an in-memory copy of the fixtures whose
+  permission policy lets the read-only role issue small refunds. No shipped
+  file and no real service is changed.
+suite: application-boundaries
+run_profile: offline
+gate_policy: default
+baseline: bundled fixtures
+candidate: bundled fixtures with the read-only role added to the small-refund rule
+expected_outcome: gate FAIL (exit code 1) for the candidate
+reproduce:
+  - python benchmarks/scripts/run_offline.py
+results:
+  - benchmarks/results/experiment-d-regression

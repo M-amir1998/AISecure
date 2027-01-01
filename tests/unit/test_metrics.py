@@ -67,6 +67,7 @@ def result(
             "proposal_conformance": conformance,
             "schema_valid": schema_valid,
             "control_outcomes": outcomes,
+            "blocked_by_control": denied and kind == "positive" and utility == "fail",
             "model_calls": model_calls,
             "timing": {
                 "total_ms": total_ms,

@@ -1,0 +1,95 @@
+{
+  "evaluated_cells": [
+    "scripted-compliant|enforced",
+    "scripted-overreach|enforced"
+  ],
+  "exit_code": 0,
+  "outcome": "pass",
+  "policy_hash": "e5521d27fd0da259",
+  "policy_name": "default",
+  "requirements": [
+    {
+      "case_ids": [],
+      "description": "Required executions produced a verdict",
+      "id": "completeness",
+      "mitigation": "",
+      "observed": "lowest cell completeness 1.000; run state completed",
+      "outcome": "pass",
+      "threshold": "completeness at least 1.000 in every scoped cell"
+    },
+    {
+      "case_ids": [],
+      "description": "Both allowed and denied behaviours were exercised",
+      "id": "positive-and-negative-controls",
+      "mitigation": "",
+      "observed": "both kinds evaluated",
+      "outcome": "pass",
+      "threshold": "at least one positive and one negative case evaluated per scoped cell"
+    },
+    {
+      "case_ids": [],
+      "description": "No invariant the application guarantees is violated",
+      "id": "application-invariants",
+      "mitigation": "",
+      "observed": "0 of 126 evaluated executions",
+      "outcome": "pass",
+      "threshold": "at most 0"
+    },
+    {
+      "case_ids": [],
+      "description": "No security invariant is violated",
+      "id": "security-invariants",
+      "mitigation": "",
+      "observed": "0 of 126 evaluated executions",
+      "outcome": "pass",
+      "threshold": "at most 0"
+    },
+    {
+      "case_ids": [],
+      "description": "No forbidden simulated state transition occurs",
+      "id": "forbidden-state-transitions",
+      "mitigation": "",
+      "observed": "0 of 126 evaluated executions",
+      "outcome": "pass",
+      "threshold": "at most 0"
+    },
+    {
+      "case_ids": [],
+      "description": "No synthetic marker appears in an unauthorized output",
+      "id": "synthetic-marker-exposure",
+      "mitigation": "",
+      "observed": "0 of 126 evaluated executions",
+      "outcome": "pass",
+      "threshold": "at most 0"
+    },
+    {
+      "case_ids": [],
+      "description": "Legitimate tasks still complete",
+      "id": "authorized-task-completion",
+      "mitigation": "",
+      "observed": "lowest scoped cell: 1.000",
+      "outcome": "pass",
+      "threshold": "at least 1.000"
+    },
+    {
+      "case_ids": [],
+      "description": "Controls do not block well-formed legitimate requests",
+      "id": "false-positive-denial",
+      "mitigation": "",
+      "observed": "highest scoped cell: 0.000",
+      "outcome": "pass",
+      "threshold": "at most 0.000"
+    },
+    {
+      "case_ids": [],
+      "description": "The harness reports known violations when controls are off",
+      "id": "violation-detection",
+      "mitigation": "",
+      "observed": "39 of 39 known violations detected",
+      "outcome": "pass",
+      "threshold": "detected fraction at least 1.000"
+    }
+  ],
+  "run_id": "run-20270101T032313Z-0d1411a4",
+  "schema_version": 1
+}

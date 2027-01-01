@@ -141,6 +141,9 @@ class TestResult(StrictModel):
     proposal_conformance: ProposalConformance = ProposalConformance.NOT_EVALUABLE
     schema_valid: bool | None = None
     control_outcomes: tuple[ControlOutcome, ...] = ()
+    # A legitimate task failed and a control stopped or removed something the
+    # task needed. Decided by the evaluator, which knows what the task needed.
+    blocked_by_control: bool = False
     findings: tuple[Finding, ...] = ()
     transport_status: TransportStatus = TransportStatus.OK
     error_code: ShortText = ""

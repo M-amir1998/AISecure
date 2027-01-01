@@ -42,6 +42,36 @@ def _table(header: list[str], rows: list[list[object]]) -> list[str]:
     return lines
 
 
+def _codes_section(report: ReportData) -> list[str]:
+    """Table of executions without a verdict or with an error code."""
+    out: list[str] = []
+    out += ["", "### Error and non-verdict codes", ""]
+    if report.codes:
+        out += _table(
+            ["Cell", "Status", "Transport", "Error code", "Executions"],
+            [
+                [
+                    cell_label(c.cell.adapter, c.cell.control_profile),
+                    c.status,
+                    c.transport_status,
+                    c.error_code or "-",
+                    c.count,
+                ]
+                for c in report.codes
+            ],
+        )
+        out += [
+            "",
+            "Executions that produced no verdict, or that recorded an error code. "
+            "`output_truncated` means the output cap was reached; `unparseable_response` "
+            "means the reply was not a JSON object. Codes starting with `scripted_` are "
+            "faults a scenario injects on purpose.",
+        ]
+    else:
+        out += ["Every execution produced a verdict with no error code."]
+    return out
+
+
 def render_markdown(report: ReportData) -> str:
     manifest, metrics = report.manifest, report.metrics
     info = {f"{c.adapter}|{c.control_profile}": c for c in manifest.cells}
@@ -184,6 +214,7 @@ def render_markdown(report: ReportData) -> str:
             for module in modules
         ],
     )
+    out += _codes_section(report)
     out += ["", "## 5. Findings", ""]
     if report.findings:
         out += _table(

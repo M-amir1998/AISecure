@@ -8,6 +8,7 @@ summarize anything.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Sequence
 from typing import Literal
 
@@ -39,11 +40,23 @@ class ReportFinding(StrictModel):
     finding: Finding
 
 
+class CodeCount(StrictModel):
+    """How often one status and error code occurred in one cell."""
+
+    cell: Cell
+    status: str
+    transport_status: str
+    error_code: str
+    count: int
+
+
 class ReportData(StrictModel):
     schema_version: Literal[1] = SCHEMA_VERSION
     manifest: RunManifest
     metrics: RunMetrics
     findings: tuple[ReportFinding, ...]
+    # Results without a verdict, or carrying an error code, grouped for triage.
+    codes: tuple[CodeCount, ...] = ()
     gate: GateDecision | None = None
     comparison: RunComparison | None = None
     offline_only: bool
@@ -78,10 +91,33 @@ def build_report(
             f.finding.id,
         ),
     )
+    tally: Counter[tuple[str, str, str, str]] = Counter()
+    by_key = {cell.key: cell for cell in cells}
+    for result in results:
+        if result.error_code or not result.status.evaluated:
+            tally[
+                (
+                    result.cell.key,
+                    result.status.value,
+                    result.transport_status.value,
+                    result.error_code,
+                )
+            ] += 1
+    codes = tuple(
+        CodeCount(
+            cell=by_key.get(key, Cell(adapter="unknown", control_profile="unknown")),
+            status=status,
+            transport_status=transport,
+            error_code=code,
+            count=count,
+        )
+        for (key, status, transport, code), count in sorted(tally.items())
+    )
     return ReportData(
         manifest=manifest,
         metrics=compute_metrics(cells, planned, results),
         findings=tuple(findings),
+        codes=codes,
         gate=gate,
         comparison=comparison,
         offline_only=all(cell.synthetic for cell in manifest.cells),

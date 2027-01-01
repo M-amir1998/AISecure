@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 200" role="img" aria-labelledby="t d">
+  <title id="t">AISecure</title>
+  <desc id="d">AISecure wordmark: a boundary line separating a model proposal from an enforced action.</desc>
+  <rect width="880" height="200" rx="14" fill="#14213d"/>
+  <g transform="translate(56 52)">
+    <rect x="0" y="0" width="96" height="96" rx="18" fill="none" stroke="#5eead4" stroke-width="4"/>
+    <circle cx="28" cy="48" r="9" fill="#9aa4b2"/>
+    <path d="M37 48h14" stroke="#9aa4b2" stroke-width="4" stroke-linecap="round"/>
+    <path d="M54 22v52" stroke="#5eead4" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 9"/>
+    <path d="M58 48h10m0 0l-6-6m6 6l-6 6" stroke="#5eead4" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="184" y="100" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="58" font-weight="650" fill="#ffffff">AISecure</text>
+  <text x="186" y="138" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="19" fill="#c8d0da">Defensive security verification for LLM applications, RAG and agents</text>
+</svg>

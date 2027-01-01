@@ -1,0 +1,29 @@
+# Experiment C: standardized defensive benchmark on all hosted-eligible cases.
+id: experiment-c
+title: Four Claude families, balanced benchmark
+kind: hosted
+status: not run - depends on Experiment B results and an approved budget
+measures: >-
+  The same quantities as Experiment B on every case marked hosted_eligible,
+  with two repetitions, so paired reference/enforced differences can be
+  reported with raw counts. No ranking of models is drawn from it.
+suite: application-boundaries
+run_profile: claude-benchmark
+gate_policy: hosted
+cases: every case with hosted_eligible set (17 in suite version 1)
+control_profiles: [reference, enforced]
+models:
+  claude-haiku: claude-haiku-5-5
+  claude-sonnet: claude-sonnet-5-6
+  claude-opus: claude-opus-5-6
+  claude-fable: claude-fable-5-2
+settings: {effort: low, max_output_tokens: 4000, repetitions: 2, concurrency: 1}
+planned_executions: 272       # 4 models x 2 profiles x 17 cases x 2 repetitions
+reproduce:
+  - aisecure plan --profile claude-benchmark
+  - >-
+    aisecure hosted run --profile claude-benchmark --output runs/claude-benchmark
+    --authorize --max-cost-usd <approved cap> --confirm-plan <plan hash>
+  - aisecure gate --run runs/claude-benchmark --policy hosted
+staging: run one model at a time with --models if the approved cap is small
+results: []

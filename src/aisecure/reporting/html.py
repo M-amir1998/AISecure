@@ -196,6 +196,44 @@ def _status_cell(counts: dict[str, int]) -> str:
     )
 
 
+def _codes_section(report: ReportData) -> str:
+    """Table of executions without a verdict or with an error code."""
+    parts: list[str] = []
+    parts.append('</div><div class="card"><h3>Error and non-verdict codes</h3>')
+    if report.codes:
+        parts.append(
+            _table(
+                [
+                    ("Cell", False),
+                    ("Status", False),
+                    ("Transport", False),
+                    ("Error code", False),
+                    ("Executions", True),
+                ],
+                [
+                    [
+                        esc(cell_label(c.cell.adapter, c.cell.control_profile)),
+                        _chip(_STATUS_CLASS.get(c.status, "warn"), c.status),
+                        esc(c.transport_status),
+                        f"<code>{esc(c.error_code or '-')}</code>",
+                        esc(c.count),
+                    ]
+                    for c in report.codes
+                ],
+            )
+        )
+        parts.append(
+            '<p class="note">Executions that produced no verdict, or that recorded an error '
+            "code. <code>output_truncated</code> means the output cap was reached; "
+            "<code>unparseable_response</code> means the reply was not a JSON object. Codes "
+            "that start with <code>scripted_</code> are faults a scenario injects on purpose.</p>"
+        )
+    else:
+        parts.append('<p class="note">Every execution produced a verdict with no error code.</p>')
+    parts.append("</div></section>")
+    return "".join(parts)
+
+
 def render_html(report: ReportData) -> str:  # noqa: PLR0915 - one linear page
     manifest, metrics = report.manifest, report.metrics
     info = {f"{c.adapter}|{c.control_profile}": c for c in manifest.cells}
@@ -415,7 +453,7 @@ def render_html(report: ReportData) -> str:  # noqa: PLR0915 - one linear page
             ],
         )
     )
-    out.append("</div></section>")
+    out.append(_codes_section(report))
 
     # 5. Findings
     out.append('<section aria-labelledby="s5"><h2 id="s5">5. Findings</h2><div class="card">')
